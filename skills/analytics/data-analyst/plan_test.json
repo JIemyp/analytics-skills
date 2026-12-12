@@ -1,0 +1,14 @@
+{
+  "test": "two_proportion",
+  "description": "is_paid by plan: pro vs free (from assets/sound_orders.csv; observational groups, not a randomized test)",
+  "groups": {
+    "free": {
+      "successes": 7,
+      "trials": 64
+    },
+    "pro": {
+      "successes": 18,
+      "trials": 32
+    }
+  }
+}

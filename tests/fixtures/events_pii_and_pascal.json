@@ -1,0 +1,65 @@
+{
+ "as_of": "2026-12-12",
+ "expected_naming_convention": "snake_case",
+ "events": [
+  {
+   "name": "purchase",
+   "category": "core_action",
+   "owner": "Tracking",
+   "documented": true,
+   "fired_from": [
+    "server",
+    "client"
+   ],
+   "properties": [
+    {
+     "name": "transaction_id",
+     "type": "string",
+     "pii_tier": "internal"
+    },
+    {
+     "name": "value",
+     "type": "float",
+     "pii_tier": "public"
+    },
+    {
+     "name": "customer_email",
+     "type": "string",
+     "pii_tier": "public"
+    }
+   ]
+  },
+  {
+   "name": "add_to_cart",
+   "category": "engagement",
+   "owner": "Tracking",
+   "documented": true,
+   "fired_from": [
+    "client"
+   ],
+   "properties": [
+    {
+     "name": "item_id",
+     "type": "string",
+     "pii_tier": "public"
+    }
+   ]
+  },
+  {
+   "name": "AddedToCart",
+   "category": "engagement",
+   "owner": "Tracking",
+   "documented": true,
+   "fired_from": [
+    "client"
+   ],
+   "properties": [
+    {
+     "name": "item_id",
+     "type": "string",
+     "pii_tier": "public"
+    }
+   ]
+  }
+ ]
+}

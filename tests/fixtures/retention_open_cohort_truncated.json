@@ -1,0 +1,66 @@
+{
+ "product_name": "GREESPI test fixture",
+ "as_of": "2026-12-12",
+ "cohort_unit": "week",
+ "anchor_offsets": [
+  0,
+  1,
+  2,
+  4,
+  8
+ ],
+ "cohorts": [
+  {
+   "cohort_label": "2026-10-05",
+   "size": 1000,
+   "counts_by_offset": [
+    1000,
+    420,
+    330,
+    280,
+    260
+   ]
+  },
+  {
+   "cohort_label": "2026-10-12",
+   "size": 1100,
+   "counts_by_offset": [
+    1100,
+    440,
+    360,
+    300,
+    285
+   ]
+  },
+  {
+   "cohort_label": "2026-10-19",
+   "size": 950,
+   "counts_by_offset": [
+    950,
+    410,
+    330,
+    280,
+    265
+   ]
+  },
+  {
+   "cohort_label": "2026-10-26",
+   "size": 1050,
+   "counts_by_offset": [
+    1050,
+    450,
+    370,
+    310,
+    290
+   ]
+  },
+  {
+   "cohort_label": "2026-11-30",
+   "size": 1000,
+   "counts_by_offset": [
+    1000,
+    300
+   ]
+  }
+ ]
+}

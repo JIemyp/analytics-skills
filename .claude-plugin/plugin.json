@@ -1,0 +1,31 @@
+{
+  "name": "greespi-analytics-skills",
+  "version": "0.1.0-handoff.1",
+  "description": "GREESPI Analytics department skills for the Handoff agent platform: read-only data routes through the secret broker, owner-approved plans for every change, review checklist, tracking audits, experiment readouts.",
+  "author": {
+    "name": "Handoff adaptation of MIT, Apache-2.0 and Commons Clause + MIT sources, see THIRD_PARTY_NOTICES.md"
+  },
+  "license": "See THIRD_PARTY_NOTICES.md",
+  "skills": [
+    "./skills/analytics/ab-test-readout",
+    "./skills/analytics/ab-testing",
+    "./skills/analytics/analytics-connection",
+    "./skills/analytics/analytics-principles",
+    "./skills/analytics/analytics-team-checklist",
+    "./skills/analytics/analytics-write",
+    "./skills/analytics/attribution",
+    "./skills/analytics/conversion-tracking-audit",
+    "./skills/analytics/data-analyst",
+    "./skills/analytics/data-storytelling",
+    "./skills/analytics/first-party-attribution",
+    "./skills/analytics/ga4-admin-read",
+    "./skills/analytics/ga4-data-api",
+    "./skills/analytics/ga4-gtm-implementation",
+    "./skills/analytics/posthog-debugger",
+    "./skills/analytics/posthog-experiment-audit",
+    "./skills/analytics/product-analytics",
+    "./skills/analytics/server-side-tracking",
+    "./skills/analytics/statistical-analyst",
+    "./skills/analytics/tracking-discrepancies"
+  ]
+}
