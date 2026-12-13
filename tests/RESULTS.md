@@ -56,6 +56,14 @@ test_missing_or_bad_secret_is_a_config_error (test_google_api.Signing) ... ok
 test_openssl_route_signs_correctly_and_cleans_up (test_google_api.Signing)
 sign_jwt prefers google-auth when it is importable; the runtime may not have it, so test the openssl route itself. ... ok
 test_token_signature_verifies_and_key_is_not_left_on_disk (test_google_api.Signing) ... ok
+test_allowed_settings_and_hog_function (test_posthog_apply.Apply) ... ok
+test_dry_run_needs_no_key_and_no_network (test_posthog_apply.Apply) ... ok
+test_execute_stops_at_first_failure (test_posthog_apply.Apply) ... ok
+test_execute_with_right_hash_applies_in_order_and_reads_back (test_posthog_apply.Apply) ... ok
+test_execute_with_wrong_hash_is_refused_and_writes_nothing (test_posthog_apply.Apply) ... ok
+test_key_never_appears_in_output (test_posthog_apply.Apply) ... ok
+test_non_allowlisted_paths_are_refused_with_exit_3 (test_posthog_apply.Apply) ... ok
+test_preview_writes_nothing_and_hash_is_stable (test_posthog_apply.Apply) ... ok
 test_debug_added_by_this_run_is_not_a_production_finding (test_posthog_debugger.InspectScript) ... ok
 test_debug_left_on_by_the_site_is_a_finding (test_posthog_debugger.InspectScript) ... ok
 test_token_is_masked_and_internal_fields_are_unknown_not_failures (test_posthog_debugger.InspectScript) ... ok
@@ -109,7 +117,7 @@ test_secret_looking_strings (test_validate_skills.Validator) ... ok
 test_store_platform_linkedin_and_wordpress_setup (test_validate_skills.Validator) ... ok
 
 ----------------------------------------------------------------------
-Ran 92 tests in 91.593s
+Ran 100 tests in 76.811s
 
 OK
 ```
@@ -153,6 +161,7 @@ exit code: 0
 | A cross-arm user | `test_ab_readout.Contamination` (5 users in both arms give `CROSS_ARM_UNITS` and no SRM) |
 | Number checker, percentage points vs percent | `test_data_storytelling.NumberChecker` (`pct-vs-pp` finding on "rose 0.9%"; correct wording passes) |
 | Retention analyzer, closed vs open cohort | `test_product_analytics.Retention` (open cohort with unobserved offsets left off: no finding; the same cohort zero-filled: deteriorating trend) |
+| PostHog write path (`apply`) | `test_posthog_apply` (preview writes nothing and prints a stable hash, wrong or missing hash refused with no call, right hash applies in order and reads back, stop at first failure, non-allowlisted paths and fields exit 3, key never in output, dry-run needs no network) |
 | Read-only guards | `test_google_api`, `test_connection_scripts` (writes refused, secrets never printed, read-only session first, temp key deleted) |
 | PostHog debugger fixes | `test_posthog_debugger` (token masked, proxy host compared, debug false positive gone, browser step unknown when absent) |
 | Identifiers come from the broker | `test_google_api.test_property_placeholder_is_filled_from_the_environment` (`{GA4_PROPERTY_ID}` filled, missing or non-numeric is exit 1, allowlist judges the expanded URL), `test_connection_scripts` (PostHog `@project` from `POSTHOG_PROJECT_ID`, fake ids), `test_validate_skills.test_non_public_identifiers` (check 9) |

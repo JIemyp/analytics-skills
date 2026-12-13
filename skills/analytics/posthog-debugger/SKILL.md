@@ -103,4 +103,4 @@ Not checked: <list; never empty>
 - `first-party-attribution`: identity merge and first-touch data.
 - `posthog-experiment-audit`: flag and experiment wiring.
 - `server-side-tracking`: the proxy path behind `api_host`.
-- `analytics-connection`: the read-only PostHog API route.
+- `analytics-connection`: the PostHog API route (this skill only reads; changes go through `analytics-write`).

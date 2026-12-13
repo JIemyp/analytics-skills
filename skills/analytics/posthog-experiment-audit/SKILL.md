@@ -10,7 +10,7 @@ metadata:
 
 Verify that the experiment is actually collecting variant data, that downstream attribution survives the funnel, and that the metrics measure what the owner thinks they measure. Output is a written report in the Handoff task, grouped by the four standard questions.
 
-Removed from the upstream: the impersonation session, the Django-admin steps, the refusal log and debug log plumbing, the redaction script and everything that needed a PostHog tool server. Replaced: the data path is the PostHog API through `scripts/posthog_api.py` in `analytics-connection`, with a read-only key.
+Removed from the upstream: the impersonation session, the Django-admin steps, the refusal log and debug log plumbing, the redaction script and everything that needed a PostHog tool server. Replaced: the data path is the PostHog API through `scripts/posthog_api.py` in `analytics-connection`, using only its read commands (`get`, `query`); changes go through `analytics-write`.
 
 ## Use When
 

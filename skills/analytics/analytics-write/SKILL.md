@@ -80,8 +80,27 @@ Raise an owner decision in Handoff with the plan as its content: the system, eve
 | **GA4** | Exact manual steps (Admin path, current value, new value, entity ids, undo) with an owner decision, then read back with `ga4-admin-read`. The agent has a read-only credential; it never claims it changed a property |
 | **Google Ads** | **Handed to the Google Ads department.** Create a subtask for it with the plan, the evidence and the recorded owner decision; it applies the change through its own `google-ads-write` (preview, hash, owner approval, read-back). The Analytics agent does not edit the account, does not demote or promote a conversion action, and does not import or adjust conversions. After the department reports it done, read the state back and report verified or not |
 | **Meta, TikTok** | Pixel, dataset, event blocking, CAPI token and settings are changed by the owner (or whoever holds the account) from exact manual steps. Code changes to the proxy go as a plan to the developers. A real test event needs the owner's yes naming the URL and the test marker |
-| **PostHog** | The verified key is read-only. Flags, experiments, project settings: exact manual steps and an owner decision, then read back with `posthog_api.py`. A change to the proxy or the site code is a developer task from the plan |
+| **PostHog** | **The agent applies it through `posthog_api.py apply`** (section 4). The broker key has full scope; the guards are in the script (explicit allowlist, preview, hash). Allowlisted: hog functions and transformations, actions, cohorts, annotations, and the ingestion-filtering project settings. Anything else (flags, experiments, dashboards, other settings) is refused with exit 3: exact manual steps and an owner decision, then read back with `posthog_api.py get`. A change to the proxy or the site code is a developer task from the plan |
 | **Proxy and site tracking code** | A plan to the developers (the diff, the dedup key rule, the consent rule), reviewed by the head against `analytics-team-checklist` |
+
+## 4. PostHog: apply through `posthog_api.py apply`
+
+Command prefix:
+
+```bash
+handoff-with POSTHOG_PERSONAL_API_KEY,POSTHOG_PROJECT_ID,POSTHOG_HOST -- python3 "$A/analytics-connection/scripts/posthog_api.py" apply plan.json ...
+```
+
+Do these in this order, none skipped:
+
+1. Write `plan.json`: `{"description": "...", "operations": [{"method": "POST|PATCH|DELETE", "path": "/api/projects/@project/<resource>/[id/]", "body": {...}, "readBackPath": "/api/projects/@project/<resource>/..."}]}`. At most 25 operations. Allowed resources: `hog_functions`, `actions`, `cohorts`, `annotations`, and PATCH of `/api/projects/@project/` limited to the ingestion-filtering settings fields named in the script (`SETTINGS_FIELDS`). Anything else exits 3 `REFUSED`: do not work around it. Prefer `PATCH {"deleted": true}` to DELETE.
+2. Run `apply plan.json --preview`. It reads the current state of each `readBackPath` and writes nothing. It prints before, after and undo for every operation and the `planHash`.
+3. Attach `plan.json`, the preview output (before, after, undo, `planHash`) and the section 1 plan to the task.
+4. Ask the owner through the existing owner-decision path: `POST /api/issues/:id/block` with `questionKind: "owner_decision"`, options **Allow** and **Return**, the full preview and the `planHash` in the content, and your recommendation.
+5. Only after his recorded Allow on this exact plan, run `apply plan.json --execute --approved-hash <planHash>`. The script refuses (exit 3) if the hash differs from the plan's, so a plan edited after approval cannot run. It performs the operations in order, stops at the first failure, re-reads each `readBackPath` and prints the read-back.
+6. Compare the read-back with AFTER and report one status per operation: `verified`, `failed`, `partial`, `unknown`. Attach the output and the undo to the task.
+
+A yes to one plan never carries over to another plan. If the owner changes anything, rewrite the plan, run a new preview and ask again. Exit 2 (API error) after some operations ran: report which were applied, stop, and ask; do not retry. Exit 4 (state unknown): re-read with `posthog_api.py get` before anything else; never re-run execute blindly, creates are not idempotent.
 
 ## How careful to be
 
@@ -105,9 +124,9 @@ Raise an owner decision in Handoff with the plan as its content: the system, eve
 
 ## Limitations
 
-This skill is a set of instructions. The helper scripts refuse non-read calls, but only the recorded owner decision authorizes a change, and only a read-back proves it.
+This skill is a set of instructions. The Google helper scripts refuse non-read calls and `posthog_api.py apply` enforces the allowlist and the plan hash, but only the recorded owner decision authorizes a change, and only a read-back proves it.
 
 ## Related skills
 
-- `analytics-connection`: how to read the current state. `analytics-team-checklist`: what the head accepts.
+- `analytics-connection`: how to read the current state and the `posthog_api.py` commands. `analytics-team-checklist`: what the head accepts.
 - `ga4-admin-read`, `conversion-tracking-audit`, `server-side-tracking`: the evidence a plan is built on.

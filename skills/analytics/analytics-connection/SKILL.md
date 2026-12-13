@@ -66,14 +66,14 @@ handoff-with SUPABASE_DATABASE_URL -- python3 "$A/analytics-connection/scripts/p
 
 The script runs `psql` with `set default_transaction_read_only = on` as the first statement, accepts one SELECT or WITH statement only (no semicolon, no write or session keyword), and never prints the connection string. It needs the `psql` binary on the runtime (unverified: if it is missing the script says so and the Supabase check is `unknown`). Export a file, then profile it with `data-analyst` before any figure leaves your hands. Do not select personal data columns into an attached file: choose columns by name, never `SELECT *` from a table that may carry them. Attach the SQL, the date range and the time zone to the task.
 
-### PostHog (read-only)
+### PostHog (reads, and guarded writes through `apply`)
 
 ```bash
 handoff-with POSTHOG_PERSONAL_API_KEY,POSTHOG_PROJECT_ID,POSTHOG_HOST -- python3 "$A/analytics-connection/scripts/posthog_api.py" get /api/projects/@project/
 handoff-with POSTHOG_PERSONAL_API_KEY,POSTHOG_PROJECT_ID,POSTHOG_HOST -- python3 "$A/analytics-connection/scripts/posthog_api.py" query "SELECT event, count() FROM events WHERE timestamp >= now() - interval 7 day GROUP BY event ORDER BY 2 DESC"
 ```
 
-`posthog_api.py` allows `get` under `/api/projects/<the configured id>/`, and `query` for one HogQL SELECT or WITH statement. Anything else is refused. The key should be a read-only personal key; if the key turns out to be broader, tell the owner: the behaviour is then guarded only by this script and the rules, not by the key. PostHog is the only place a person profile may hold personal data: report shapes and counts, not distinct ids or emails.
+`posthog_api.py` allows `get` under `/api/projects/<the configured id>/`, and `query` for one HogQL SELECT or WITH statement; both are reads. It also has `apply`, the only write path: it takes a plan file, shows a preview with a `planHash`, and executes only with `--approved-hash` after the owner's recorded Allow, limited to an explicit allowlist (hog functions, actions, cohorts, annotations, ingestion-filtering project settings). Never use `apply` without following `analytics-write` (section 4). Anything else is refused. The broker key has full scope, so the behaviour is guarded by this script and the rules, not by the key. PostHog is the only place a person profile may hold personal data: report shapes and counts, not distinct ids or emails.
 
 ### Google Ads reads
 
@@ -95,7 +95,7 @@ Agents have no browser tool server. Page checks run with headless Playwright if 
 | `CONFIG ERROR ... is not set` | The command ran without `handoff-with` | Re-run through the broker |
 | `API ERROR HTTP 403` (GA4) | The service account has no Viewer role on the property, or the API is disabled | `unknown`; ask the owner to grant Viewer. Enabling an API is a change (`analytics-write`) |
 | `API ERROR HTTP 401` | Key invalid or expired | `unknown`; tell the owner |
-| `REFUSED` (exit 3) | The call is not read-only | Do not work around it; if a change is intended it is a plan (`analytics-write`) |
+| `REFUSED` (exit 3) | The call is not read-only, or not allowlisted for `apply` | Do not work around it; if a change is intended it is a plan (`analytics-write`) |
 | `psql is not installed` | Runtime lacks psql | `unknown` for Supabase; say so |
 | 429 or quota | Rate or daily quota | Wait, request fewer rows; read the returned quota; do not loop |
 | `INVALID_ARGUMENT` incompatible fields (GA4) | Dimension and metric cannot be combined | `checkCompatibility` first |
