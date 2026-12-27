@@ -1,6 +1,6 @@
 # Ecommerce: the mechanics every store shares
 
-GREESPI adaptation of the upstream ecommerce-platforms reference. The store-platform sections, the platform deprecation calendar and the platform audit steps were removed: greespi.com pushes its own dataLayer. Only the shared mechanics are kept.
+This fork's adaptation of the upstream ecommerce-platforms reference. The store-platform sections, the platform deprecation calendar and the platform audit steps were removed: each client's own setup is read from the client card and the live site. Only the shared mechanics are kept.
 
 ## The mechanics every store shares
 

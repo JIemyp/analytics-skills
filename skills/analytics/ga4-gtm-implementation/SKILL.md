@@ -1,9 +1,8 @@
 ---
 name: ga4-gtm-implementation
-description: "Use when planning, reviewing or verifying GREESPI tracking: the tracking plan, event naming, the ecommerce dataLayer contract with one event_id per purchase, GA4 key events and custom definitions, GTM container structure and naming, Consent Mode v2, UTM rules and the validation checklist. Use it before touching tags and when a finding says an event is missing, doubled or carries the wrong value. Building or publishing anything is a change and goes through analytics-write."
+description: "Use when planning, reviewing or verifying a client's tracking: the tracking plan, event naming, the ecommerce dataLayer contract with one event_id per purchase, lead-generation events (generate_lead, phone and WhatsApp clicks, qualified lead), GA4 key events and custom definitions, GTM container structure and naming, Consent Mode v2, UTM rules and the validation checklist. Use it before touching tags and when a finding says an event is missing, doubled or carries the wrong value. Building or publishing anything is a change and goes through analytics-write."
 metadata:
   upstream: coreyhaines31/marketingskills skills/analytics (SKILL.md, references/ga4-implementation.md, references/gtm-implementation.md), MIT, pinned 64d38bd
-  adapted-for: GREESPI Analytics on Handoff
 ---
 
 # GA4 and GTM Implementation
@@ -23,9 +22,9 @@ Tracking that provides actionable numbers for marketing and product decisions. A
 2. Reading the live container, the GA4 property and the data is done through the broker only (`analytics-connection`). Never print or store credentials.
 3. Fire on confirmed success, never on attempt. A tag firing is not a conversion arriving.
 
-## Our stack in one paragraph
+## The client's stack
 
-greespi.com pushes ecommerce events to the dataLayer. GTM (GTM-N3ZSWHS5 for greespi.com, GTM-TDQK2TVT for impact.greespi.com) reads them; `ecommerce.event_id` is the dedup key for Meta. The GA4 property (`$GA4_PROPERTY_ID` from the broker; value in the company SERVICES.md) reports in USD while the site sends EUR. A first-party proxy forwards events to the Dashboard (Supabase, table `events`) and the PostHog project (`POSTHOG_PROJECT_ID`). Meta Pixel and CAPI and TikTok run with consent rules. See `analytics-connection` for access.
+There is no default stack. Read the client card (container, account ids) and detect what the live site runs (`analytics-connection`): a site dataLayer, GTM, GA4 (`GA4_PROPERTY_ID`; its currency may differ from the site's), a server side or first-party proxy, PostHog, an own event store, Meta Pixel and CAPI, TikTok. Each is optional; a missing one is `not_applicable`. The examples below are e-commerce; lead generation has its own section.
 
 ## Tracking plan framework
 
@@ -41,13 +40,13 @@ Event Name | Category | Properties | Trigger | Notes
 | System events | Order confirmed, refund |
 | Key events | Purchase, sign-up (what GA4 used to call conversions) |
 
-One table maps each GA4 recommended name to the matching Supabase `events` name and PostHog event name. Keep it in the task or a document, not in memory.
+One table maps each GA4 recommended name to the matching name in PostHog and in the client's event store, where it has them. Keep it in the task or a document, not in memory.
 
 ### Event naming
 
 - Lowercase with underscores. Specific names (`cta_hero_clicked` beats `button_clicked`). Put context in properties, not in the name. No spaces or special characters. Document decisions.
 - **Keep provider-defined names for automatic and recommended events** (GA4 `click`, `view_search_results`, `purchase`). Map internal business names explicitly; naming a custom event does not make the provider collect it.
-- **Ecommerce uses the GA4 recommended names everywhere** (dataLayer, GA4, Supabase, PostHog): `view_item_list`, `view_item`, `add_to_cart`, `remove_from_cart`, `begin_checkout`, `add_shipping_info`, `add_payment_info`, `purchase`, `refund`. Custom ecommerce names (`product_viewed`, `product_added_to_cart`, `purchase_completed`) contradict the rule above and were dropped from this copy (the upstream `event-library.md` is not imported).
+- **Ecommerce uses the GA4 recommended names everywhere** (dataLayer, GA4, event store, PostHog): `view_item_list`, `view_item`, `add_to_cart`, `remove_from_cart`, `begin_checkout`, `add_shipping_info`, `add_payment_info`, `purchase`, `refund`. Custom ecommerce names (`product_viewed`, `product_added_to_cart`, `purchase_completed`) contradict the rule above and were dropped from this copy (the upstream `event-library.md` is not imported).
 - Meta and TikTok standard events (`Purchase`, `AddToCart`, `SubmitForm`) are platform names with their own case rules. Do not lint them with a snake_case rule.
 
 ### The ecommerce dataLayer contract
@@ -57,10 +56,10 @@ dataLayer.push({ ecommerce: null });   // clear before every ecommerce push
 dataLayer.push({
   event: 'purchase',
   ecommerce: {
-    event_id: 'ord-T12345',     // created ONCE, here. Copied unchanged by the Meta pixel tag and by the proxy (CAPI)
+    event_id: 'ord-T12345',     // created ONCE, here. Copied unchanged by the Meta pixel tag and by the server copy (CAPI)
     transaction_id: 'T12345',   // GA4 deduplicates a purchase on this
     value: 99.99,               // decide once if value includes tax and shipping; apply it on every sender
-    currency: 'EUR',
+    currency: 'EUR',            // an example: use the client's currency
     items: [{ item_id: 'SKU123', item_name: 'Product Name', price: 99.99, quantity: 1 }]
   }
 });
@@ -70,6 +69,22 @@ dataLayer.push({
 - Value and currency come from the application data layer as numbers. Do not parse them from displayed text: `parseFloat('$1,234.56')` is `1`. A missing or invalid amount means skip the monetary event and diagnose it; reserve `0` for an explicitly free item.
 - Item ids must match the merchant feed (parent vs variant ids break the join silently).
 - Refunds: GA4 has a standard `refund` event keyed on `transaction_id`. Google Ads supports conversion adjustments; Meta documents no refund mechanism. A store that adjusts one side and not the other shows structurally different ROAS (see `tracking-discrepancies`).
+
+### Lead generation and local services
+
+| Moment | Event | Kind of name | Fire when |
+|---|---|---|---|
+| Form accepted | `generate_lead` | GA4 recommended | the success branch of the form handler or the thank-you state, not the submit click |
+| Phone link tapped | `phone_click` | custom | a `tel:` link click: intent, not an answered call |
+| WhatsApp link tapped | `whatsapp_click` | custom | a WhatsApp link click: intent, not a received message |
+| Lead accepted as qualified | `qualify_lead` | GA4 recommended | the CRM status changes (sent from the CRM or server side, not the page) |
+| Lead being worked / rejected | `working_lead`, `disqualify_lead` | GA4 recommended | CRM status |
+| Lead became / did not become a customer | `close_convert_lead`, `close_unconvert_lead` | GA4 recommended | CRM status |
+
+- `form_start` and `form_submit` are GA4 enhanced measurement events collected automatically; a submit is not an accepted lead, so do not make `form_submit` the lead key event.
+- One lead id and one `event_id`, created once; pixel and server copies reuse it (Meta `Lead`).
+- `value` and `currency` only when the owner or the CRM gives a lead value; never invent one.
+- Which of these are key events is decided per client and written in the tracking plan.
 
 ### Properties
 
@@ -81,7 +96,7 @@ Details in `references/ga4-implementation.md`: data streams, enhanced measuremen
 
 - A GA4 "conversion" is now a **key event** (Admin, Events, Mark as key event; API field `keyEvents`).
 - Event data retention is 2 months by default and 14 months at most on a standard property. Read the real setting with `ga4-admin-read`.
-- The property currency is USD while the site sends EUR: say which one a figure is in.
+- Read the property currency and compare it with what the site sends: say which one a figure is in.
 
 ## GTM essentials
 
@@ -135,7 +150,7 @@ If a check fails, go back before delivering: fix the tag, trigger or push, retes
 | Events not firing | Trigger config, container loaded, consent state |
 | Wrong values | Variable path, dataLayer structure, timing |
 | Duplicate events | Multiple containers, trigger firing twice |
-| Value in the wrong currency | The push says EUR; GA4 reports USD; Ads reports UAH |
+| Value in the wrong currency | The currency in the push, the GA4 property currency, the ad account currency |
 
 ## Privacy and consent
 
@@ -146,12 +161,13 @@ If a check fails, go back before delivering: fix the tag, trigger or push, retes
 ## Output: tracking plan document
 
 ```markdown
-# greespi.com Tracking Plan
+# <client domain> Tracking Plan
 ## Overview
-- Tools: GTM (GTM-N3ZSWHS5), GA4 (`GA4_PROPERTY_ID`), proxy, PostHog (`POSTHOG_PROJECT_ID`)
+- Client type: [e-commerce | lead generation | both]
+- Tools the client has: [GTM container | GA4 (`GA4_PROPERTY_ID`) | server side or proxy | PostHog (`POSTHOG_PROJECT_ID`) | event store | CRM]; the rest `not_applicable`
 - Last updated: [date]
 ## Events
-| Event name (GA4) | Supabase / PostHog name | Properties | Trigger | Notes |
+| Event name (GA4) | Event store / PostHog name | Properties | Trigger | Notes |
 ## Custom dimensions
 | Name | Scope | Parameter |
 ## Key events

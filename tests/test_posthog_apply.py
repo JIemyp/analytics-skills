@@ -125,6 +125,15 @@ class Apply(unittest.TestCase):
             self.assertNotIn(KEY, out + err)
             self.assertNotIn("TESTKEY", out + err)
 
+    def test_key_env_selects_the_key_and_the_default_stays(self):
+        for flags, env_name in (([], "POSTHOG_PERSONAL_API_KEY"), (["--key-env", "CLIENT_PH_KEY"], "CLIENT_PH_KEY")):
+            env = {env_name: KEY, "POSTHOG_PROJECT_ID": "999999", "POSTHOG_HOST": "https://eu.posthog.test"}
+            fake, out = FakeHttp(), io.StringIO()  # FakeHttp asserts the key it receives
+            with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(ph, "request", fake), contextlib.redirect_stdout(out):
+                self.assertEqual(ph.main(flags + ["get", "/api/projects/@project/cohorts/"]), 0, env_name)
+            self.assertEqual(len(fake.calls), 1)
+            self.assertNotIn(KEY, out.getvalue())
+
     def test_dry_run_needs_no_key_and_no_network(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "plan.json")

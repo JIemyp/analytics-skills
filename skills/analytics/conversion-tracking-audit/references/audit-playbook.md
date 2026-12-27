@@ -1,6 +1,6 @@
 # Audit playbook: evidence procedure, scoring, and report
 
-GREESPI adaptation of the upstream marketingskills playbook. Removed: the steps for ad platforms we do not run, the bundled snippet and recipe assets, and the advice to name community GTM tools. Added: the broker routes in `analytics-connection`, the owner-decision rule for anything that changes a live system, and the status words `pass / fail / unknown / not_applicable`.
+This fork's adaptation of the upstream marketingskills playbook. Removed: the steps for ad platforms we do not run, the bundled snippet and recipe assets, and the advice to name community GTM tools. Added: the broker routes in `analytics-connection`, the owner-decision rule for anything that changes a live system, and the status words `pass / fail / unknown / not_applicable`.
 
 Load this when the audit flow starts. The symptom routing table and verdict rules stay in `SKILL.md`, because a verdict reached without them is the failure this skill exists to prevent. This file is the evidence-gathering procedure and the report format.
 
@@ -39,12 +39,12 @@ Fetch the landing page, the product or checkout page, and the order-confirmation
 
 With codebase access, also open every form's submit handler and check whether the success branch contains any tracking call at all. `fetch('/api/contact')` followed by `setSubmitted(true)` and nothing else is the most common silent failure on custom-coded sites.
 
-**Container access, when static recon stalls.** Reading the live container through the Tag Manager API resolves what `gtm.js` cannot: paused tags, unpublished workspaces (a tag that was built and never published looks identical to no tag from outside), exception triggers, and disabled built-in variables. Use the read-only GTM API call from `analytics-connection` (`GOOGLE_SERVICE_ACCOUNT_JSON`, scope `tagmanager.readonly`) on GTM-N3ZSWHS5 or GTM-TDQK2TVT. If the account behind the broker has no access to the container, the answer is `unknown`, not "no tag".
+**Container access, when static recon stalls.** Reading the live container through the Tag Manager API resolves what `gtm.js` cannot: paused tags, unpublished workspaces (a tag that was built and never published looks identical to no tag from outside), exception triggers, and disabled built-in variables. Use the read-only GTM API call from `analytics-connection` (`GOOGLE_SERVICE_ACCOUNT_JSON`, scope `tagmanager.readonly`) on the container named in the client card. If the account behind the broker has no access to the container, the answer is `unknown`, not "no tag".
 
 ## Step 2: classify the conversion moment
 
 - **Lead-type moments** (a contact or signup form): identify the submit pattern: classic POST with a redirect, AJAX with inline success (no pageview ever fires, so URL-based triggers count zero silently), or a third-party iframe (the parent page's tags cannot see the submission). Then the decisive cross-check, which applies to purchases too: does the page emit the exact event the tracking waits for? Compare the dataLayer events the site pushes against the trigger predicates from Step 1.3. A site pushing `purchase_done` while GTM waits for `purchase` is a complete, dashboard-invisible failure.
-- **Ecommerce (our case):** the purchase originates in the site's own dataLayer push. Run the sender inventory: list everything that could send a purchase for the same order (GTM pixel tags for GA4, Meta and TikTok; the first-party proxy to Supabase, PostHog and CAPI; any Google Ads tag or GA4 import) and check for a shared dedup key (`event_id`, `transaction_id`). Value checks next: tax and shipping in or out, currency (EUR sent, USD in GA4, UAH in Ads), refunds adjusted anywhere. Shared mechanics are in `ecommerce-shared-mechanics.md`.
+- **Ecommerce:** the purchase originates in the site's own dataLayer push (or the store platform's channel). Run the sender inventory: list everything that could send a purchase for the same order (GTM pixel tags for GA4, Meta and TikTok; a server side or proxy and what it forwards to, if the client has one; any Google Ads tag or GA4 import) and check for a shared dedup key (`event_id`, `transaction_id`). Value checks next: tax and shipping in or out, currency (compare what the site sends with each platform's currency), refunds adjusted anywhere. Shared mechanics are in `ecommerce-shared-mechanics.md`. For lead clients the moments are in the lead-generation table of `SKILL.md`.
 
 ## Step 3: walk the click ID chain
 

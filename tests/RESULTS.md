@@ -1,6 +1,6 @@
 # Test results
 
-Run on 2026-12-12 18:18 EST with the system interpreter, which is the runtime Python.
+Run on 2026-12-26 20:08 EST with the system interpreter, which is the runtime Python.
 
 ```
 $ /usr/bin/python3 --version
@@ -25,10 +25,13 @@ test_srm_respects_a_planned_unequal_split (test_ab_readout.Srm) ... ok
 test_ten_percent_imbalance_on_tiny_counts_is_noise (test_ab_readout.Srm) ... ok
 test_all_contract_runs (test_bg_contracts.Contracts) ... ok
 test_dry_run_masks_the_url_and_sets_read_only_first (test_connection_scripts.PgReadExport) ... ok
+test_env_name_is_required_and_the_agency_database_is_never_a_default (test_connection_scripts.PgReadExport) ... ok
 test_missing_secret_and_missing_psql (test_connection_scripts.PgReadExport) ... ok
 test_real_run_uses_psql_with_read_only_session_and_never_leaks_the_url (test_connection_scripts.PgReadExport) ... ok
+test_the_named_variable_is_the_one_used_and_masked (test_connection_scripts.PgReadExport) ... ok
 test_write_statements_are_refused (test_connection_scripts.PgReadExport) ... ok
 test_get_is_confined_to_the_configured_project (test_connection_scripts.PostHogApi) ... ok
+test_key_env_names_the_variable_that_must_be_set (test_connection_scripts.PostHogApi) ... ok
 test_missing_secret_names_are_a_config_error (test_connection_scripts.PostHogApi) ... ok
 test_select_is_allowed_and_targets_the_project (test_connection_scripts.PostHogApi) ... ok
 test_word_inside_a_string_literal_is_not_a_write (test_connection_scripts.PostHogApi) ... ok
@@ -61,6 +64,7 @@ test_dry_run_needs_no_key_and_no_network (test_posthog_apply.Apply) ... ok
 test_execute_stops_at_first_failure (test_posthog_apply.Apply) ... ok
 test_execute_with_right_hash_applies_in_order_and_reads_back (test_posthog_apply.Apply) ... ok
 test_execute_with_wrong_hash_is_refused_and_writes_nothing (test_posthog_apply.Apply) ... ok
+test_key_env_selects_the_key_and_the_default_stays (test_posthog_apply.Apply) ... ok
 test_key_never_appears_in_output (test_posthog_apply.Apply) ... ok
 test_non_allowlisted_paths_are_refused_with_exit_3 (test_posthog_apply.Apply) ... ok
 test_preview_writes_nothing_and_hash_is_stable (test_posthog_apply.Apply) ... ok
@@ -83,8 +87,12 @@ test_every_python_file_parses (test_python39.Python39) ... ok
 test_interpreter_is_the_documented_runtime (test_python39.Python39) ... ok
 test_no_third_party_imports (test_python39.Python39) ... ok
 test_the_two_upstream_f_string_files_now_run (test_python39.Python39) ... ok
+test_checklist_ends_with_the_client_match_line (test_skill_content.DepartmentSkills) ... ok
 test_checklist_has_the_required_guardrails (test_skill_content.DepartmentSkills) ... ok
 test_connection_has_the_stack_facts_and_secret_names (test_skill_content.DepartmentSkills) ... ok
+test_examples_export_every_account_id_they_name (test_skill_content.DepartmentSkills)
+An id comes from the client card: a bash block that names one in handoff-with must export it first. ... ok
+test_lead_generation_is_covered (test_skill_content.DepartmentSkills) ... ok
 test_no_script_or_skill_pins_a_secret_value_or_personal_data (test_skill_content.DepartmentSkills) ... ok
 test_write_skill_rules (test_skill_content.DepartmentSkills) ... ok
 test_debugger_fixes (test_skill_content.Fixes) ... ok
@@ -117,7 +125,7 @@ test_secret_looking_strings (test_validate_skills.Validator) ... ok
 test_store_platform_linkedin_and_wordpress_setup (test_validate_skills.Validator) ... ok
 
 ----------------------------------------------------------------------
-Ran 100 tests in 76.811s
+Ran 107 tests in 80.314s
 
 OK
 ```
@@ -126,7 +134,7 @@ OK
 
 ```
 $ PYTHON=/usr/bin/python3 ./scripts/validate-skills.sh
-GREESPI Analytics skill validation: 20 SKILL.md files
+Analytics skill validation: 20 SKILL.md files
 
 == 1. frontmatter: name + description that says when to use
 
@@ -144,7 +152,8 @@ GREESPI Analytics skill validation: 20 SKILL.md files
 
 == 8. Commons Clause LICENSE in every BG-derived folder
 
-== 9. no non-public identifiers in the repo (they come from the broker)
+== 9. no non-public identifiers in the repo (they come from the client card)
+skipped: set FORBIDDEN_IDS_FILE to a local file listing the values that must not appear
 
 RESULT: PASS (20 skills, 9 checks)
 exit code: 0
@@ -164,6 +173,7 @@ exit code: 0
 | PostHog write path (`apply`) | `test_posthog_apply` (preview writes nothing and prints a stable hash, wrong or missing hash refused with no call, right hash applies in order and reads back, stop at first failure, non-allowlisted paths and fields exit 3, key never in output, dry-run needs no network) |
 | Read-only guards | `test_google_api`, `test_connection_scripts` (writes refused, secrets never printed, read-only session first, temp key deleted) |
 | PostHog debugger fixes | `test_posthog_debugger` (token masked, proxy host compared, debug false positive gone, browser step unknown when absent) |
-| Identifiers come from the broker | `test_google_api.test_property_placeholder_is_filled_from_the_environment` (`{GA4_PROPERTY_ID}` filled, missing or non-numeric is exit 1, allowlist judges the expanded URL), `test_connection_scripts` (PostHog `@project` from `POSTHOG_PROJECT_ID`, fake ids), `test_validate_skills.test_non_public_identifiers` (check 9) |
+| Identifiers are not stored in the repository | `test_google_api.test_property_placeholder_is_filled_from_the_environment` (`{GA4_PROPERTY_ID}` filled, missing or non-numeric is exit 1, allowlist judges the expanded URL), `test_connection_scripts` (PostHog `@project` from `POSTHOG_PROJECT_ID`, fake ids), `test_validate_skills.test_non_public_identifiers` (check 9) |
+| One company, many clients | `test_connection_scripts` (`--env` required with no default, `--key-env` names the variable), `test_posthog_apply` (the named key is the one sent), `test_skill_content` (every bash example exports the ids it names, lead-generation parts present, checklist line 28) |
 | Validator catches violations | `test_validate_skills` (mcp, cloud CLI, edit scope, store-platform/LinkedIn/WordPress content, seven kinds of secret-looking string, bad frontmatter, parse error, missing LICENSE) |
 | Report examples and fixes survive | `test_skill_content` |

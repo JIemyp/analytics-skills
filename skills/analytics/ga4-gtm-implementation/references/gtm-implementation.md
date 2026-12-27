@@ -1,6 +1,6 @@
 # Google Tag Manager Implementation Reference
 
-Detailed guide for planning and verifying tracking in Google Tag Manager. GREESPI adaptation of the upstream marketingskills reference. Containers: GTM-N3ZSWHS5 (greespi.com) and GTM-TDQK2TVT (impact.greespi.com). Any edit to a container is built in a workspace and published only after the owner's recorded yes (`analytics-write`); reading a container is allowed (`analytics-connection`).
+Detailed guide for planning and verifying tracking in Google Tag Manager. This fork's adaptation of the upstream marketingskills reference. The container id comes from the client card; a site without GTM makes this file `not_applicable`. Lead-generation events are in `SKILL.md`. Any edit to a container is built in a workspace and published only after the owner's recorded yes (`analytics-write`); reading a container is allowed (`analytics-connection`).
 
 ## Contents
 - Container Structure (tags, triggers, variables)
@@ -123,7 +123,7 @@ dataLayer.push({
 
 ```javascript
 // Fire on confirmed success, never on the submit click. Push inside the success branch of the handler.
-// Example only: greespi.com already pushes its own events; do not add a second sender for the same action.
+// Example only: if the site already pushes its own events, do not add a second sender for the same action.
 function onFormSuccess() {
   dataLayer.push({
     'event': 'generate_lead',
@@ -180,7 +180,7 @@ dataLayer.push({ ecommerce: null });
 dataLayer.push({
   'event': 'purchase',
   'ecommerce': {
-    'event_id': 'ord-T12345',  // created once here; the Meta pixel tag and the proxy copy it unchanged
+    'event_id': 'ord-T12345',  // created once here; the Meta pixel tag and the server copy reuse it unchanged
     'transaction_id': 'T12345',
     'value': 99.99,   // decide once whether value includes tax and shipping and apply it on every sender
     'currency': 'EUR',
@@ -245,7 +245,7 @@ dataLayer.push({
 
 ### Meta Pixel - Purchase (the deduplication rule)
 
-**Tag Type:** Custom HTML. The 4th argument of `fbq('track', ...)` carries the SAME `event_id` that the dataLayer push created. The id is created once in the dataLayer push and copied unchanged by the pixel tag and by the proxy that sends the CAPI event. A tag that invents its own random id inside the tag can never match a server event and breaks deduplication (Meta deduplicates on event name plus event id only; `Purchase` and `purchase` are different names).
+**Tag Type:** Custom HTML. The 4th argument of `fbq('track', ...)` carries the SAME `event_id` that the dataLayer push created. The id is created once in the dataLayer push and copied unchanged by the pixel tag and by the server side that sends the CAPI event, if the client has one. A tag that invents its own random id inside the tag can never match a server event and breaks deduplication (Meta deduplicates on event name plus event id only; `Purchase` and `purchase` are different names).
 
 ```html
 <script>

@@ -1,6 +1,6 @@
-# Attribution for GREESPI (DTC ecommerce)
+# Attribution by business type (e-commerce and lead generation)
 
-GREESPI is a short-cycle, self-serve DTC food store. The upstream file had two more playbooks (B2B SaaS, and blended product-led with sales). They do not apply and were removed, together with the account-level, CRM and enrichment advice that went with them.
+The upstream file had two more playbooks (B2B SaaS, and blended product-led with sales). They were removed, together with the account-level, CRM and enrichment advice that went with them. Pick the playbook from the client card.
 
 ---
 
@@ -10,7 +10,7 @@ GREESPI is a short-cycle, self-serve DTC food store. The upstream file had two m
 
 ### The DTC playbook
 
-1. **Source of truth = the system that holds paid orders** (the store backend or payments system; for GREESPI the owner or the task names it, and Supabase `events` is our event copy, not automatically the order ledger: say `unknown` until it is named) — the count of actual orders. Platform-reported conversions get de-duped *against* that total; they never define it and are never summed.
+1. **Source of truth = the system that holds paid orders** (the store backend or payments system; the owner or the task names it, and an analytics event copy is not automatically the order ledger: say `unknown` until it is named): the count of actual orders. Platform-reported conversions get de-duped *against* that total; they never define it and are never summed.
 2. **Distrust platform ROAS by default.** Post-iOS ATT, platforms model and estimate conversions, count view-through, and use generous windows — reported ROAS runs well above incremental ROAS. Use it for in-platform optimization (it's fine for the algorithm) but not for cross-channel budget truth.
 3. **Last-touch is defensible for quick-turn, impulse SKUs** — the closing click really is most of the story for a $30 impulse buy. It gets dangerous as consideration lengthens (higher AOV, considered purchases), where it over-credits retargeting and branded search.
 4. **MMM once spend is material.** When you're spending real money across paid social, search, and offline (podcasts, TV, influencers, OOH), MMM is how you allocate — it's the only paradigm that sees the untrackable channels and the saturation curves. Below ~six figures/month of blended spend, MMM is overkill; good UTMs + a survey do more.
@@ -20,3 +20,13 @@ GREESPI is a short-cycle, self-serve DTC food store. The upstream file had two m
 **Tooling:** the order ledger as truth; platform pixels + CAPI for optimization (setup and audit → `conversion-tracking-audit`, `server-side-tracking`); platform numbers pulled through the broker (`analytics-connection`) for de-duping; a post-purchase survey if the owner wants one; MMM only once spend justifies it.
 
 **The DTC trap to name for the user:** summing platform-reported conversions. If Meta claims 100 and Google claims 80 but you had 120 orders, you do **not** have 180 conversions — you have 120 with overlapping claims. Anchor on the 120 and allocate the overlap with incrementality, not by trusting whichever platform shouts loudest.
+
+---
+
+## Lead generation and local services
+
+1. **Source of truth = the client's own record of leads** (CRM, form submissions table, call log). Without one, say so: `unknown` until the owner names it.
+2. **Keep the stages apart:** form sent, phone tap, WhatsApp tap, lead received, lead qualified, customer won. A tap is intent, not a received lead.
+3. **Join on a shared key** (lead id, click id, or the CRM's own source field filled at first touch). Leads that cannot be joined stay `unknown` in the channel table.
+4. **Ask how they found the business** (a form field or the person answering the phone); it is reported evidence, not proof.
+5. **Judge channels by qualified leads and won customers** where the CRM gives them; with form counts only, say that quality is not measured.

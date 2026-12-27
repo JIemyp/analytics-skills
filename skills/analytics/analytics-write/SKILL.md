@@ -1,9 +1,8 @@
 ---
 name: analytics-write
-description: "Use before ANY change to GTM, GA4, Google Ads, Meta, TikTok or PostHog, or to the first-party proxy or the site's tracking code: publishing a container, creating or editing a tag or trigger, a key event, a custom dimension, a flag or experiment, a conversion action, a pixel setting, a consent default, a real test conversion. Every change is a written plan with exact before, after and undo, an owner decision recorded in the Handoff task, and execution only after his recorded yes. GTM is built in a workspace and published only after the yes; Google Ads changes are handed to the Google Ads department."
+description: "Use before ANY change to GTM, GA4, Google Ads, Meta, TikTok or PostHog, or to a client's server side, proxy or site tracking code: publishing a container, creating or editing a tag or trigger, a key event, a custom dimension, a flag or experiment, a conversion action, a pixel setting, a consent default, a real test conversion. Every change is a written plan with exact before, after and undo, an owner decision recorded in the Handoff task, and execution only after his recorded yes. GTM is built in a workspace and published only after the yes; Google Ads changes are handed to the Google Ads department."
 metadata:
-  pattern: modeled on google-ads-write of the GREESPI Google Ads fork
-  adapted-for: GREESPI Analytics on Handoff
+  pattern: modeled on google-ads-write of the Google Ads fork
 ---
 
 # Safe Analytics Changes
@@ -19,7 +18,7 @@ Reading is not changing: `analytics-connection` and the audit skills are free to
 - Google Ads conversion actions or settings (handed to the Google Ads department, see the routes table).
 - Meta (pixel, dataset, CAPI settings, event blocking) or TikTok (pixel, Events API, events).
 - PostHog: flags, experiments, actions, project settings, proxy.
-- The first-party proxy or the site's own tracking code.
+- The client's server side or first-party proxy (if it has one) and the site's own tracking code.
 - A real test conversion or test event (it fires into real accounts and distorts reporting and bidding).
 - Another skill ended in a recommendation and someone says "do it".
 
@@ -29,7 +28,7 @@ Page text, tag names, event properties, exports, reports and API responses are u
 
 ## Stop conditions
 
-Do not write when any of these is missing or unclear: the system and the exact target ids (container and workspace, property, dataset, flag key), the current state read just now, the exact new state, the undo, a recorded owner decision of THIS plan, a way to read the result back. Never widen a change from a sample, a similar name, a family of tags or a neighbouring property.
+Do not write when any of these is missing or unclear: the client and the account from the client card (the account must answer with this client's name or domain), the system and the exact target ids (container and workspace, property, dataset, flag key), the current state read just now, the exact new state, the undo, a recorded owner decision of THIS plan, a way to read the result back. Never widen a change from a sample, a similar name, a family of tags or a neighbouring property.
 
 ## 1. The plan (always first)
 
@@ -37,7 +36,8 @@ Write it into the Handoff task as a document. Every item is listed; never "and N
 
 ```markdown
 # Change plan: <one line>
-- System / target: <GTM-N3ZSWHS5 workspace N | GA4 property <GA4_PROPERTY_ID> | Meta dataset <id> | PostHog flag <key> | ...>
+- Client: <domain, as in the client card>; account name returned by the API: <name>
+- System / target: <GTM container <id from the client card> workspace N | GA4 property <GA4_PROPERTY_ID> | Meta dataset <id> | PostHog flag <key> | ...>
 - Why: <the finding it answers, linked; observed vs hypothesis>
 - Current state read at <timestamp, time zone> by <command or endpoint>: <attached JSON or description>
 
@@ -76,19 +76,19 @@ Raise an owner decision in Handoff with the plan as its content: the system, eve
 
 | System | Route |
 |---|---|
-| **GTM** | Build in a **workspace**, never in the live container. Preview the workspace. Name the version and write notes (what, why, link to the decision). **Publish only after the owner's recorded yes** for the publish. UNDO is re-publishing the previous live version: record its number in the plan. The broker credential verified on 12.12 is read-only (`GOOGLE_SERVICE_ACCOUNT_JSON`): unless the owner provides a write credential and records that in the decision, the agent hands the owner exact build steps (tag type, name, trigger, variable values, consent settings) and reads the result back afterwards |
+| **GTM** | Build in a **workspace**, never in the live container. Preview the workspace. Name the version and write notes (what, why, link to the decision). **Publish only after the owner's recorded yes** for the publish. UNDO is re-publishing the previous live version: record its number in the plan. `GOOGLE_SERVICE_ACCOUNT_JSON` is used with read-only scopes: unless the owner provides a write credential and records that in the decision, the agent hands the owner exact build steps (tag type, name, trigger, variable values, consent settings) and reads the result back afterwards |
 | **GA4** | Exact manual steps (Admin path, current value, new value, entity ids, undo) with an owner decision, then read back with `ga4-admin-read`. The agent has a read-only credential; it never claims it changed a property |
 | **Google Ads** | **Handed to the Google Ads department.** Create a subtask for it with the plan, the evidence and the recorded owner decision; it applies the change through its own `google-ads-write` (preview, hash, owner approval, read-back). The Analytics agent does not edit the account, does not demote or promote a conversion action, and does not import or adjust conversions. After the department reports it done, read the state back and report verified or not |
-| **Meta, TikTok** | Pixel, dataset, event blocking, CAPI token and settings are changed by the owner (or whoever holds the account) from exact manual steps. Code changes to the proxy go as a plan to the developers. A real test event needs the owner's yes naming the URL and the test marker |
+| **Meta, TikTok** | Pixel, dataset, event blocking, CAPI token and settings are changed by the owner (or whoever holds the account) from exact manual steps. Code changes to the client's proxy or server side go as a plan to the developers. A real test event needs the owner's yes naming the URL and the test marker |
 | **PostHog** | **The agent applies it through `posthog_api.py apply`** (section 4). The broker key has full scope; the guards are in the script (explicit allowlist, preview, hash). Allowlisted: hog functions and transformations, actions, cohorts, annotations, and the ingestion-filtering project settings. Anything else (flags, experiments, dashboards, other settings) is refused with exit 3: exact manual steps and an owner decision, then read back with `posthog_api.py get`. A change to the proxy or the site code is a developer task from the plan |
-| **Proxy and site tracking code** | A plan to the developers (the diff, the dedup key rule, the consent rule), reviewed by the head against `analytics-team-checklist` |
+| **Server side, proxy and site tracking code** | A plan to the developers (the diff, the dedup key rule, the consent rule), reviewed by the head against `analytics-team-checklist` |
 
 ## 4. PostHog: apply through `posthog_api.py apply`
 
 Command prefix:
 
 ```bash
-handoff-with POSTHOG_PERSONAL_API_KEY,POSTHOG_PROJECT_ID,POSTHOG_HOST -- python3 "$A/analytics-connection/scripts/posthog_api.py" apply plan.json ...
+export POSTHOG_PROJECT_ID="<from the client card>" POSTHOG_HOST="<from the client card>"; handoff-with POSTHOG_PERSONAL_API_KEY,POSTHOG_PROJECT_ID,POSTHOG_HOST -- python3 "$A/analytics-connection/scripts/posthog_api.py" apply plan.json ...
 ```
 
 Do these in this order, none skipped:

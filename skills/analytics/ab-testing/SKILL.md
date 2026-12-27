@@ -1,9 +1,8 @@
 ---
 name: ab-testing
-description: "Use when planning, sizing or judging an A/B test for GREESPI: hypothesis, metric tiers (primary, secondary, guardrail), triggered analysis, sample size and duration, p-value and interval wording, the sample-ratio (SRM) check, stopping rules and the experiment backlog. Also use for any question like 'is the result real', 'can we stop' or 'which version won'. For readout computation see ab-test-readout; for tracking see ga4-gtm-implementation."
+description: "Use when planning, sizing or judging an A/B test for a client: hypothesis, metric tiers (primary, secondary, guardrail), triggered analysis, sample size and duration, p-value and interval wording, the sample-ratio (SRM) check, stopping rules and the experiment backlog. Also use for any question like 'is the result real', 'can we stop' or 'which version won'. For readout computation see ab-test-readout; for tracking see ga4-gtm-implementation."
 metadata:
   upstream: coreyhaines31/marketingskills skills/ab-testing (MIT), pinned 64d38bd
-  adapted-for: GREESPI Analytics on Handoff
 ---
 
 # A/B Testing (planning and judging)
@@ -158,12 +157,12 @@ When a change only reaches visitors who interact with it (a hero video, a calcul
 ### Client-Side
 - JavaScript modifies page after load
 - Quick to implement, can cause flicker
-- On our stack: a PostHog feature flag or a GTM tag
+- With what the client has: a PostHog feature flag, a GTM tag or its testing tool
 
 ### Server-Side
 - Variant determined before render
 - No flicker, requires dev work
-- On our stack: a PostHog feature flag evaluated by the site code
+- With what the client has: a flag (PostHog or other) evaluated by the site code
 
 **Creating or changing a flag, a GTM tag or a page variant is a change to a live system.** It follows `analytics-write` (written plan, owner decision, execution only after his recorded yes). Planning and reading a test are not changes.
 

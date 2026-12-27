@@ -15,11 +15,11 @@ metadata:
 ---
 # Data Storytelling
 
-## GREESPI use
+## Use in Handoff
 
 - **Senior Analytics** runs `number_checker.py` and `finding_checker.py` on every report, memo or readout before it goes to the owner. A draft with an unmatched figure or a percent / percentage-point mix-up goes back to its author with the finding quoted.
 - Run the scripts from this folder: `cd "${CLAUDE_PLUGIN_ROOT}/skills/analytics/data-storytelling"`; give your own files as absolute paths. The examples below use the bundled samples.
-- Python on the runtime is 3.9. `finding_checker.py` upstream did not parse below 3.12 (an f-string with a backslash); GREESPI fixed it. All scripts are standard library only.
+- Python on the runtime is 3.9. `finding_checker.py` upstream did not parse below 3.12 (an f-string with a backslash); this fork fixed it. All scripts are standard library only.
 - The results file must be the same export the author used, with its query, date range and time zone attached to the task. A figure that matches by coincidence passes the checker; the claim ledger it prints shows which cell each figure came from, so read it.
 - The checker does not test significance. A draft that says "significant" or "lift" with no test behind it goes to `statistical-analyst`.
 

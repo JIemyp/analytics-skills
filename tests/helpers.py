@@ -1,4 +1,4 @@
-"""Shared helpers for the GREESPI Analytics skill tests. Python 3.9, standard library only."""
+"""Shared helpers for the Analytics skill tests. Python 3.9, standard library only."""
 import json
 import os
 import subprocess

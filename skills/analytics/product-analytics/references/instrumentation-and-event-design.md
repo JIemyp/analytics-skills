@@ -206,9 +206,9 @@ If you inherit a chaotic taxonomy:
 - Linter in CI
 - Quarterly review with PM + analytics + privacy
 
-## 11. Standard event reference (GREESPI, DTC ecommerce)
+## 11. Standard event reference (e-commerce and lead generation)
 
-GREESPI replaced the upstream B2B SaaS catalog. The ecommerce events keep the GA4 recommended names, so GA4 built-in reports, the dataLayer, the Supabase `events` table and PostHog can be joined on one name. Map internal names to these in one tracking-plan table; do not invent parallel ecommerce names (`product_viewed`, `purchase_completed`).
+This fork replaced the upstream B2B SaaS catalog. The events keep the GA4 recommended names where one exists, so GA4 built-in reports, the dataLayer, the client's event store and PostHog can be joined on one name. Map internal names to these in one tracking-plan table; do not invent parallel ecommerce names (`product_viewed`, `purchase_completed`). Use only the block that fits the client.
 
 ```yaml
 # Ecommerce (GA4 recommended names, lowercase snake_case)
@@ -222,6 +222,16 @@ GREESPI replaced the upstream B2B SaaS catalog. The ecommerce events keep the GA
 - purchase        # carries transaction_id and event_id; one per order
 - refund          # keyed on transaction_id
 
+# Lead generation and local services
+- generate_lead          # accepted form
+- phone_click            # custom: a tap, not a call
+- whatsapp_click         # custom: a tap, not a message
+- qualify_lead           # from the CRM
+- working_lead
+- disqualify_lead
+- close_convert_lead
+- close_unconvert_lead
+
 # Account and lifecycle (first-party names, object_action)
 - sign_up
 - login
@@ -234,7 +244,7 @@ GREESPI replaced the upstream B2B SaaS catalog. The ecommerce events keep the GA
 - checkout_error  # first-party; no personal data in properties
 ```
 
-Run `event_taxonomy_auditor.py` only on first-party event names (dataLayer, Supabase, PostHog). Meta standard events (`Purchase`, `AddToCart`) and TikTok events are platform names with their own case rules; the auditor would flag them as PascalCase and that flag is wrong for them.
+Run `event_taxonomy_auditor.py` only on first-party event names (dataLayer, event store, PostHog). Meta standard events (`Purchase`, `AddToCart`) and TikTok events are platform names with their own case rules; the auditor would flag them as PascalCase and that flag is wrong for them.
 
 ## 12. Common pitfalls
 

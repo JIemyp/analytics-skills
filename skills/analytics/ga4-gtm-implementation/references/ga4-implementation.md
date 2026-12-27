@@ -1,6 +1,6 @@
 # GA4 Implementation Reference
 
-Detailed implementation guide for Google Analytics 4. GREESPI adaptation of the upstream marketingskills reference: outdated items fixed, our stack facts added, SaaS examples removed. Anything here that changes a live GA4 property, GTM container or ad account is a change and goes through `analytics-write`; this file is for planning and verification.
+Detailed implementation guide for Google Analytics 4. This fork's adaptation of the upstream marketingskills reference: outdated items fixed, SaaS examples removed. The client's ids, currency and stack come from the client card and the live site. Lead-generation events are in `SKILL.md`. Anything here that changes a live GA4 property, GTM container or ad account is a change and goes through `analytics-write`; this file is for planning and verification.
 
 ## Contents
 - Configuration (data streams, enhanced measurement events, recommended events)
@@ -74,7 +74,7 @@ gtag('event', 'sign_up', {
 gtag('event', 'purchase', {
   'transaction_id': 'T12345',
   'value': 99.99,
-  'currency': 'EUR',  // greespi.com sends EUR; the GA4 property reports USD, so reports convert
+  'currency': 'EUR',  // an example: send the site's currency; if the GA4 property uses another, reports convert
   'items': [{
     'item_id': 'SKU123',
     'item_name': 'Product Name',
@@ -96,7 +96,7 @@ gtag('config', 'GA_MEASUREMENT_ID', {
 ### Google Tag Manager (dataLayer)
 
 ```javascript
-// Use the GA4 recommended name in the dataLayer too, so GTM, GA4, Supabase and PostHog share one name
+// Use the GA4 recommended name in the dataLayer too, so GTM, GA4, PostHog and the client's event store share one name
 dataLayer.push({
   'event': 'sign_up',
   'method': 'email'
@@ -113,7 +113,7 @@ dataLayer.push({ ecommerce: null });
 dataLayer.push({
   'event': 'purchase',
   'ecommerce': {
-    'event_id': 'ord-T12345',   // created ONCE here; GTM copies it to the Meta pixel, the proxy sends the same value to CAPI
+    'event_id': 'ord-T12345',   // created ONCE here; GTM copies it to the Meta pixel, a server side, if there is one, sends the same value to CAPI
     'transaction_id': 'T12345',
     'value': 99.99,             // decide once whether value includes tax and shipping; every sender must use the same rule
     'currency': 'EUR',

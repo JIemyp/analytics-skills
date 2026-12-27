@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Check how PostHog is installed on a page: static fetch always, headless browser when available.
 
-GREESPI script, original to this repository (the page checks follow PostHog/skills
+Original to this repository (the page checks follow PostHog/skills
 posthog-debugger, MIT). Python 3.9, standard library only; Playwright is optional.
 
-    python3 ph_page_check.py --url https://greespi.com/ --expected-host <our first-party proxy host>
+    python3 ph_page_check.py --url https://<client domain>/ --expected-host <the client's proxy host, if it has one>
 
 Static mode (always): fetches the page HTML like curl would (a read; no form is submitted) and
 reports the PostHog script sources, the init token (masked), the api_host, GTM container ids and
@@ -114,7 +114,7 @@ def browser_checks(url):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Check a page's PostHog install (static, optional headless).")
     ap.add_argument("--url", required=True)
-    ap.add_argument("--expected-host", help="host the site should send PostHog traffic to (our first-party proxy)")
+    ap.add_argument("--expected-host", help="host the site should send PostHog traffic to (the client's proxy, if it has one)")
     ap.add_argument("--browser", action="store_true", help="also try headless Playwright if installed (optional)")
     ap.add_argument("--format", choices=["text", "json"], default="text")
     ap.add_argument("--html-file", help="analyse a saved HTML file instead of fetching (offline use)")

@@ -25,7 +25,7 @@ class Profiler(unittest.TestCase):
         missing = run(PROFILER, fixture("does_not_exist.csv"))
         self.assertEqual(missing.returncode, 2)
         self.assertIn("BLOCKED", missing.stderr)
-        empty = os.path.join(os.environ.get("TMPDIR", "/tmp"), "greespi_empty_%d.csv" % os.getpid())
+        empty = os.path.join(os.environ.get("TMPDIR", "/tmp"), "agency_empty_%d.csv" % os.getpid())
         open(empty, "w").close()
         try:
             self.assertEqual(run(PROFILER, empty).returncode, 2)

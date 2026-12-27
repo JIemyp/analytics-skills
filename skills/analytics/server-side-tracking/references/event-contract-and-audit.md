@@ -1,6 +1,6 @@
 # Conversion Tracking and Measurement (event contract and audit sequence)
 
-Extract of AgriciDaniel/claude-ads `ads/references/conversion-tracking.md` (MIT). GREESPI adaptation: the rows for ad platforms we do not run were removed, and the platform and API facts in the Google Ads section are upstream claims dated 2026-12-01 that were not re-verified here: check them against Google's current documentation before relying on them. Nothing here runs the `claude-ads-core` tool.
+Extract of AgriciDaniel/claude-ads `ads/references/conversion-tracking.md` (MIT). This fork's adaptation: the rows for ad platforms outside this department's scope were removed, and the platform and API facts in the Google Ads section are upstream claims dated 2026-12-01 that were not re-verified here: check them against Google's current documentation before relying on them. Nothing here runs the `claude-ads-core` tool.
 
 **Verified:** 2026-12-01
 **Refresh tier:** api_policy (90d)

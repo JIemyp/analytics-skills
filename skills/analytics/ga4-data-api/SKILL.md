@@ -1,10 +1,9 @@
 ---
 name: ga4-data-api
-description: "Use when you need GA4 numbers for GREESPI (the GA4 property from `GA4_PROPERTY_ID`): KPI and channel reports, event counts to verify that tracking arrives, purchases and revenue by day, checking that a dimension and metric can be queried together. Read-only REST calls through the broker with a service account, no cloud CLI and no client library. Covers request shape, getMetadata, checkCompatibility, pagination, thresholding and (other) rows, property time zone and currency (USD), and quota."
+description: "Use when you need GA4 numbers for a client (the property in `GA4_PROPERTY_ID`, from the client card): KPI and channel reports, event counts to verify that tracking arrives, purchases, leads and revenue by day, checking that a dimension and metric can be queried together. Read-only REST calls through the broker with a service account, no cloud CLI and no client library. Covers request shape, getMetadata, checkCompatibility, pagination, thresholding and (other) rows, property time zone and currency, and quota."
 license: Apache-2.0
 metadata:
   upstream: google/skills skills/analytics/google-analytics-data-api-basics (Apache-2.0, 28e9c53), merged with the authentication convention and quota notes of JIemyp/claude-seo seo-google (MIT, b722207)
-  adapted-for: GREESPI Analytics on Handoff
 ---
 
 # GA4 Data API (read-only)
@@ -14,7 +13,7 @@ Derived from `google/skills` (Apache License 2.0). Changed from the upstream: th
 ## Use When
 
 - A report needs KPI numbers from GA4: sessions, users, key events, purchases, revenue, by date, channel, page or event.
-- A tracking change must be verified by event counts (did `purchase` arrive, how many, since when).
+- A tracking change must be verified by event counts (did `purchase` or `generate_lead` arrive, how many, since when).
 - You need to check that a dimension and a metric can be used together before building a report.
 
 Not for GA4 configuration (use `ga4-admin-read`), and never for changes.
@@ -23,15 +22,17 @@ Not for GA4 configuration (use `ga4-admin-read`), and never for changes.
 
 ```bash
 GA="${CLAUDE_PLUGIN_ROOT}/skills/analytics/ga4-data-api/scripts/google_api.py"
-handoff-with GOOGLE_SERVICE_ACCOUNT_JSON,GA4_PROPERTY_ID -- python3 "$GA" post \
+export GA4_PROPERTY_ID="<from the client card>"; handoff-with GOOGLE_SERVICE_ACCOUNT_JSON,GA4_PROPERTY_ID -- python3 "$GA" post \
   'https://analyticsdata.googleapis.com/v1beta/properties/{GA4_PROPERTY_ID}:runReport' --body /absolute/path/request.json
 ```
 
-- `GOOGLE_SERVICE_ACCOUNT_JSON` is the service-account JSON content from the broker. Never print it, never write it to a file, never paste it. `GA4_PROPERTY_ID` is the property id (an identifier, read from the broker like a secret so it is not written in this repository); `google_api.py` replaces the `{GA4_PROPERTY_ID}` placeholder in a URL with it and exits 1 if it is missing. The value is in the company SERVICES.md.
+- `GOOGLE_SERVICE_ACCOUNT_JSON` is the service-account JSON content from the broker. Never print it, never write it to a file, never paste it. `GA4_PROPERTY_ID` is the client's property id, taken from the client card and exported in the same shell call (`analytics-connection`); `google_api.py` replaces the `{GA4_PROPERTY_ID}` placeholder in a URL with it and exits 1 if it is missing.
 - The helper signs a token with the **read-only** scope only, reaches only the Google analytics and Tag Manager hosts, and refuses every POST that is not a report or read-search method (exit 3, `REFUSED`). Exit codes: 0 ok, 1 config, 2 API error, 3 refused. `--dry-run` shows the request without a credential.
 - If the broker refuses the name or the call returns 403 (the account has no Viewer role on the property), report the check as `unknown`, name what was refused, and ask the owner. Do not try another credential.
 
 ## A report request
+
+The example counts `purchase`; for a lead client filter on `generate_lead`.
 
 ```json
 {
@@ -54,7 +55,7 @@ Check a combination before building on it: `POST .../properties/{GA4_PROPERTY_ID
 1. **Pagination.** A response has `rowCount` (total) and returns at most `limit` rows. If `rowCount` is larger than the rows you received, page with `offset`, or the totals you add up are partial.
 2. **Totals from a separate query.** Compute a site-wide total with a query that has no dimensions (or read `totals`/`metricAggregations`), not by summing a dimensioned report: thresholding and `(other)` rows can drop or fold rows.
 3. **Thresholding and `(other)`.** Low-volume rows may be withheld or folded into `(other)`. If `(other)` or `(not set)` is a visible share of a row set, say so next to the number.
-4. **Time zone and currency are the property's.** `date` follows the property time zone. Revenue is in the property currency, USD, while the site sends EUR: say which one a number is in and never compare it with Google Ads (UAH) without a documented rate.
+4. **Time zone and currency are the property's.** `date` follows the property time zone. Revenue is in the property currency, which may differ from the site's and the ad account's: say which one a number is in and never compare across them without a documented rate.
 5. **Lag.** Data for the last day or two can still change. Use closed days (the last 3 days are provisional; see `tracking-discrepancies`).
 6. **Quota.** Set `returnPropertyQuota: true` and read the returned quota at run time. The numbers in the reference file are from a second-hand note and were not verified.
 7. **Sampling and PII.** Do not request user-level or personal data; `userId`-like dimensions are not for reports.

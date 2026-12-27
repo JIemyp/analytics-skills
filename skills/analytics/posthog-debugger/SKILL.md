@@ -1,9 +1,8 @@
 ---
 name: posthog-debugger
-description: "Use when checking how PostHog is installed and behaving on a GREESPI page: whether the snippet is present, which api_host it talks to (our first-party proxy or PostHog cloud), the masked project token, bundled or global install, which PostHog endpoints the page calls, consent opt-out state and whether tags such as GTM, Meta and TikTok are on the page. Runs with headless Playwright when it exists, otherwise with a plain page fetch plus the PostHog API. Read-only."
+description: "Use when checking how PostHog is installed and behaving on a client's page: whether the snippet is present, which api_host it talks to (the client's first-party proxy, if it has one, or PostHog cloud), the masked project token, bundled or global install, which PostHog endpoints the page calls, consent opt-out state and whether tags such as GTM, Meta and TikTok are on the page. Runs with headless Playwright when it exists, otherwise with a plain page fetch plus the PostHog API. Read-only."
 metadata:
   upstream: PostHog/skills skills/team/customer-success/posthog-debugger, MIT, pinned 517f682
-  adapted-for: GREESPI Analytics on Handoff
 ---
 
 # PostHog Debugger
@@ -16,16 +15,16 @@ Changes against the upstream skill (all deliberate):
 |---|---|
 | Needs a browser-automation tool server | None of those exist for our agents. The check runs with headless Playwright **if installed** (optional), otherwise with a plain page fetch (`curl` or `scripts/ph_page_check.py`) plus the PostHog API. Without a browser the browser-only checks are `unknown`, never `pass` |
 | Always appends `?__posthog_debug=true`, then reports "debug mode is enabled in production" | The check skips that finding when this run added the parameter itself (a self-inflicted false positive). The parameter is optional |
-| Any `api_host` is acceptable | The expected `api_host` is **our first-party proxy host**. Its value is not recorded in this repository: read it from the container or the page, or take it from the task. A standard `*.i.posthog.com` host on greespi.com is a finding |
+| Any `api_host` is acceptable | The expected `api_host` depends on the client: its first-party proxy host if it has one (read it from the client card, the container or the task), otherwise the cloud host of its project (`POSTHOG_HOST` region). A standard `*.i.posthog.com` host is a finding only when the client is meant to use a proxy |
 | Report prints the full project token | Mask it: the first 8 characters and the length |
 | Status emojis | Plain statuses: `pass`, `fail`, `unknown`, `not_applicable` |
 | Internal fields (`posthog._requestQueue`, `window.__POSTHOG_INSTANCES__`) treated as stable | Unverified in current posthog-js. If absent, the check is `unknown`, never a failure |
-| 70-tool detection list | Reduced to the tags that exist on our stack: GTM, GA4, Meta Pixel, TikTok Pixel, Google Ads tag, consent platform; anything else is reported by host only |
+| 70-tool detection list | Reduced to a common tag set: GTM, GA4, Meta Pixel, TikTok Pixel, Google Ads tag, consent platform; anything else is reported by host only |
 
 ## Use When
 
-- Asked how PostHog is implemented on a greespi.com or impact.greespi.com page, or whether it is tracking.
-- Events are missing in the PostHog project (`POSTHOG_PROJECT_ID` from the broker) and the page side must be ruled in or out.
+- Asked how PostHog is implemented on a client's page, or whether it is tracking. A client without PostHog is `not_applicable`.
+- Events are missing in the PostHog project (`POSTHOG_PROJECT_ID` from the client card) and the page side must be ruled in or out.
 - Preparing a plan for a PostHog change (the plan goes to `analytics-write`).
 
 ## Critical rules
@@ -41,7 +40,7 @@ Changes against the upstream skill (all deliberate):
 
 ```bash
 PD="${CLAUDE_PLUGIN_ROOT}/skills/analytics/posthog-debugger/scripts"
-python3 "$PD/ph_page_check.py" --url https://greespi.com/ --expected-host <our first-party proxy host, if known>
+python3 "$PD/ph_page_check.py" --url https://<client domain>/ --expected-host <the client's proxy host, if it has one>
 ```
 
 It fetches the HTML (a read), finds PostHog script sources, the `posthog.init` token (masked) and `api_host`, the GTM container ids and other tag markers, and compares the `api_host` host with `--expected-host`. Exit 0 no fail, 1 at least one fail, 2 fetch error. `--format json` for a machine copy; `--html-file` analyses a saved page offline.
@@ -49,7 +48,7 @@ It fetches the HTML (a read), finds PostHog script sources, the `posthog.init` t
 ### 2. Browser check (optional, only if Playwright is installed)
 
 ```bash
-python3 "$PD/ph_page_check.py" --url https://greespi.com/ --expected-host <host> --browser
+python3 "$PD/ph_page_check.py" --url https://<client domain>/ --expected-host <host> --browser
 ```
 
 If `playwright` or a browser is missing the script reports `browser_inspection unknown` and continues. With a browser it loads the page headless, collects the PostHog network hosts (paths `/e/`, `/capture/`, `/s/`, `/flags/`, `/decide/`, `/batch/`, `/array/phc_*`), and runs `scripts/ph_inspect.js` in the page. That script reports whether `posthog` is on `window` (or bundled via `_POSTHOG_REMOTE_CONFIG`), version, masked token, `api_host`, autocapture and pageview settings, opt-out state, and issues:
@@ -62,11 +61,11 @@ If `playwright` or a browser is missing the script reports `browser_inspection u
 ### 3. Interpreting what you see
 
 - **Module loaded is not feature enabled.** A `[PostHog.js] [Surveys] Surveys loaded successfully` line followed by `isSurveysEnabled: false` means the module loaded and the feature is off. Report both columns, not one.
-- **Standard hosts:** `us.i.posthog.com` is US cloud, `eu.i.posthog.com` is EU cloud, `app.posthog.com` is legacy (US). A custom domain is a proxy or self-hosted. Our expectation on greespi.com is the first-party proxy, so a standard host there is a `fail` against the expected host, once the expected host is known.
+- **Standard hosts:** `us.i.posthog.com` is US cloud, `eu.i.posthog.com` is EU cloud, `app.posthog.com` is legacy (US). A custom domain is a proxy or self-hosted. Where the client is meant to use a proxy, a standard host is a `fail` against the expected host, once that host is known; without a proxy the check is not a fail.
 - **Custom proxy detection:** requests with PostHog paths (`/flags/`, `/array/phc_`), `phc_` tokens in request URLs or bodies, PostHog headers.
 - **Endpoints:** `/e/` or `/capture/` events; `/s/` session recording; `/flags/` or `/decide/` feature flags; `/batch/` batched events; `/array/phc_*/config.js` remote config (bundled installs).
 - **Is it tracking?** Compare the page side with the data side: use `posthog_api.py query` (read-only) in `analytics-connection` to count recent events by name for the project. A page that loads PostHog while the project receives nothing points at the proxy or consent; the reverse points at a tag that fires without the snippet being in the HTML. Label each conclusion a hypothesis until a request or a row confirms it.
-- **Consent:** denied consent means PostHog should not capture (or should capture cookieless, per our setup, which is `unknown` until read). An opted-out state in a headless visit is not a site defect.
+- **Consent:** denied consent means PostHog should not capture (or should capture cookieless, per the client's setup, which is `unknown` until read). An opted-out state in a headless visit is not a site defect.
 
 ### 4. Common questions
 

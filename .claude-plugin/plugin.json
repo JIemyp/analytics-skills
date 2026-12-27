@@ -1,7 +1,7 @@
 {
-  "name": "greespi-analytics-skills",
+  "name": "handoff-analytics-skills",
   "version": "0.1.0-handoff.1",
-  "description": "GREESPI Analytics department skills for the Handoff agent platform: read-only data routes through the secret broker, owner-approved plans for every change, review checklist, tracking audits, experiment readouts.",
+  "description": "Analytics department skills for the Handoff agent platform: read-only data routes through the secret broker, owner-approved plans for every change, review checklist, tracking audits, experiment readouts.",
   "author": {
     "name": "Handoff adaptation of MIT, Apache-2.0 and Commons Clause + MIT sources, see THIRD_PARTY_NOTICES.md"
   },

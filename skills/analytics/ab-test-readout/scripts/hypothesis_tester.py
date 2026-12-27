@@ -6,7 +6,7 @@ Subcommands:
                the readout: sample-ratio-mismatch check, units in both arms, repeated units,
                then a two-proportion z test (0/1 outcome) or Welch's t test (numeric outcome)
                per variant against control, Bonferroni-adjusted for several variants
-  srm          sample-ratio check from arm counts alone (GREESPI addition; alarm at p < 0.001)
+  srm          sample-ratio check from arm counts alone (fork addition; alarm at p < 0.001)
   proportion   two-proportion z test from counts
   ttest        Welch's (or paired) t test on two numeric columns of a CSV
   chi-square   chi-square test of independence on a contingency-table CSV
@@ -139,7 +139,7 @@ def paired(a, b, alpha):
 def srm_check(counts, expected_split):
     """Chi-square goodness of fit of arm sizes against the planned split; alarm at p < 0.001.
 
-    Factored out of cmd_abtest for GREESPI so the same check runs on bare counts (`srm`
+    Factored out of cmd_abtest in this fork so the same check runs on bare counts (`srm`
     subcommand), e.g. PostHog exposure counts. The logic is unchanged from upstream.
     """
     total = sum(counts.values())
@@ -169,7 +169,7 @@ def srm_check(counts, expected_split):
 
 
 def cmd_srm(args):
-    """GREESPI addition: SRM check from arm counts, e.g. --counts control=50600,test=49400."""
+    """Fork addition: SRM check from arm counts, e.g. --counts control=50600,test=49400."""
     counts = OrderedDict()
     for part in args.counts.split(","):
         name, sep, num = part.partition("=")
@@ -475,7 +475,7 @@ def main() -> int:
         epilog="subcommand flags:\n"
                "  abtest      --file CSV --group-col COL --metric-col COL [--unit-col COL] [--control NAME]\n"
                "              [--expected-split 50/50]\n"
-               "  srm         --counts NAME=N,NAME=N [--expected-split 50/50]  (GREESPI addition)\n"
+               "  srm         --counts NAME=N,NAME=N [--expected-split 50/50]  (fork addition)\n"
                "  proportion  --successes-a N --trials-a N --successes-b N --trials-b N\n"
                "  ttest       --file CSV --col-a COL --col-b COL [--paired]\n"
                "  chi-square  --file CSV  (counts; an optional first column of row labels)\n"
@@ -491,7 +491,7 @@ def main() -> int:
     ab.add_argument("--unit-col", help="unit id column (user_id); enables cross-arm and repeat checks")
     ab.add_argument("--control", help="name of the control group (default: control/A/baseline, else first seen)")
     ab.add_argument("--expected-split", help="planned split, e.g. 50/50 or 34/33/33 (default equal)")
-    sr = sub.add_parser("srm", parents=[common], help="sample-ratio check from arm counts (GREESPI addition)")
+    sr = sub.add_parser("srm", parents=[common], help="sample-ratio check from arm counts (fork addition)")
     sr.add_argument("--counts", required=True, help="arm sizes, e.g. control=50600,test=49400")
     sr.add_argument("--expected-split", help="planned split, e.g. 50/50 or 34/33/33 (default equal)")
     pr = sub.add_parser("proportion", parents=[common], help="two-proportion z test from counts")

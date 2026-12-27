@@ -6,7 +6,7 @@ Six rule-based credit rules on one journey, plus data-driven attribution explain
 
 ## The worked journey
 
-Worked illustration of one long-cycle journey (a B2B example from the upstream; GREESPI journeys are shorter, but the arithmetic is the same): five touches over 38 days to a $12,000 deal:
+Worked illustration of one long-cycle journey (a B2B example from the upstream; a shop's or local service's journeys are often shorter, but the arithmetic is the same): five touches over 38 days to a $12,000 deal:
 
 | # | Day | Touch | Role in the story |
 |---|---|---|---|

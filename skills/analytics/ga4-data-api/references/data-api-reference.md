@@ -1,10 +1,10 @@
 # GA4 Data API v1beta Reference (request shapes and quotas)
 
-From the SEO department's `ga4-data-api.md` reference (JIemyp/claude-seo, MIT), edited for GREESPI: the client-library example and the SEO-only dimension list were removed; calls are plain REST through `scripts/google_api.py`. Quota numbers below are from that file and were not re-verified: read the live values from `propertyQuota` (set `returnPropertyQuota: true`).
+From the SEO department's `ga4-data-api.md` reference (JIemyp/claude-seo, MIT), edited for this fork: the client-library example and the SEO-only dimension list were removed; calls are plain REST through `scripts/google_api.py`. Quota numbers below are from that file and were not re-verified: read the live values from `propertyQuota` (set `returnPropertyQuota: true`).
 
 ## Overview
 
-The Google Analytics Data API v1beta provides programmatic access to GA4 report data. Our use is KPI and event-count verification for the GA4 property (`$GA4_PROPERTY_ID` from the broker; USD).
+The Google Analytics Data API v1beta provides programmatic access to GA4 report data. Our use is KPI and event-count verification for the client's GA4 property (`GA4_PROPERTY_ID` from the client card).
 
 **Base URL:** `https://analyticsdata.googleapis.com/v1beta`
 
@@ -75,7 +75,7 @@ The Google Analytics Data API v1beta provides programmatic access to GA4 report 
 | `averageSessionDuration` | Avg duration in seconds |
 | `engagementRate` | Engaged session rate (0-1) |
 | `keyEvents` | Key events (replaced the deprecated `conversions`) |
-| `purchaseRevenue`, `totalRevenue`, `transactions` | Revenue in the PROPERTY currency (USD), not the EUR the site sends |
+| `purchaseRevenue`, `totalRevenue`, `transactions` | Revenue in the PROPERTY currency, which may differ from what the site sends |
 | `eventCount` | Total event count |
 
 ## Filter Expressions

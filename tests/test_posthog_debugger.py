@@ -13,7 +13,7 @@ SCRIPT = skill("posthog-debugger", "scripts", "ph_page_check.py")
 INSPECT_JS = skill("posthog-debugger", "scripts", "ph_inspect.js")
 TOKEN = "phc" + "_" + "ABCDEFGHIJKLMNOPQRSTUVWX"  # built in two parts so the secret scan does not flag the fixture
 PAGE = ("<html><head><script>!function(){}();posthog.init('%s', {api_host: 'https://t.proxy-example.test', debug: true});</script>"
-        "<script src='https://www.googletagmanager.com/gtm.js?id=GTM-N3ZSWHS5'></script>"
+        "<script src='https://www.googletagmanager.com/gtm.js?id=GTM-TESTABC'></script>"
         "<script>fbq('init','1');ttq.load('X');</script></head><body>shop</body></html>") % TOKEN
 
 
@@ -54,7 +54,7 @@ class StaticCheck(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout)
         res = self.by_name(rep)
         self.assertEqual(res["posthog_present_in_html"]["status"], "pass")
-        self.assertIn("GTM-N3ZSWHS5", res["gtm_containers"]["evidence"])
+        self.assertIn("GTM-TESTABC", res["gtm_containers"]["evidence"])
         self.assertIn("meta pixel", res["other_tags_in_html"]["evidence"])
         self.assertIn("tiktok pixel", res["other_tags_in_html"]["evidence"])
         self.assertNotIn(TOKEN, proc.stdout, "the full token must never be printed")
@@ -87,7 +87,7 @@ class StaticCheck(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("node"), "node not available to run ph_inspect.js")
 class InspectScript(unittest.TestCase):
-    def inspect(self, search, debug=True, hostname="greespi.com"):
+    def inspect(self, search, debug=True, hostname="shop.example.test"):
         driver = r"""
 const vm = require('vm'), fs = require('fs');
 const js = fs.readFileSync(process.argv[1], 'utf8');

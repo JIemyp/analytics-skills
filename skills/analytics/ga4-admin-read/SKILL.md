@@ -1,10 +1,9 @@
 ---
 name: ga4-admin-read
-description: "Use when you need to read how the GREESPI GA4 property is configured, without changing it: account and property summaries, key events, custom dimensions and metrics, data retention, data streams, Google Ads and other product links, and the account change history. Read-only REST calls through the broker. Use it to confirm a tracking change took effect or to find who changed what and when. Never for changes."
+description: "Use when you need to read how a client's GA4 property is configured, without changing it: account and property summaries, key events, custom dimensions and metrics, data retention, data streams, Google Ads and other product links, and the account change history. Read-only REST calls through the broker. Use it to confirm a tracking change took effect or to find who changed what and when. Never for changes."
 license: Apache-2.0
 metadata:
   upstream: google/skills skills/analytics/google-analytics-admin-api-basics (Apache-2.0, 28e9c53), read-only calls only
-  adapted-for: GREESPI Analytics on Handoff
 ---
 
 # GA4 Admin API, read only
@@ -25,6 +24,8 @@ Any change to GA4 is a change: a written plan with before, after and undo, an ow
 GA="${CLAUDE_PLUGIN_ROOT}/skills/analytics/ga4-data-api/scripts/google_api.py"
 B=https://analyticsadmin.googleapis.com/v1beta
 handoff-with GOOGLE_SERVICE_ACCOUNT_JSON -- python3 "$GA" get "$B/accountSummaries"
+# property id from the client card; this export and the calls below go in one shell call
+export GA4_PROPERTY_ID="<from the client card>"
 handoff-with GOOGLE_SERVICE_ACCOUNT_JSON,GA4_PROPERTY_ID -- python3 "$GA" get "$B/properties/{GA4_PROPERTY_ID}"
 handoff-with GOOGLE_SERVICE_ACCOUNT_JSON,GA4_PROPERTY_ID -- python3 "$GA" get "$B/properties/{GA4_PROPERTY_ID}/keyEvents"
 handoff-with GOOGLE_SERVICE_ACCOUNT_JSON,GA4_PROPERTY_ID -- python3 "$GA" get "$B/properties/{GA4_PROPERTY_ID}/customDimensions"
@@ -41,7 +42,7 @@ Exit codes: 0 ok, 1 config, 2 API error, 3 refused. If a call is refused or retu
 ## What is readable (read-only use cases from the upstream list)
 
 - Account summaries (accounts and their child properties).
-- Property settings, including time zone and currency (USD for the GA4 property).
+- Property settings, including display name, time zone and currency (check the name against the client card first).
 - Data retention settings (event data: 2 months by default, 14 months at most on a standard property).
 - Key events (the API name for what used to be called conversion events; the old conversion-events methods are deprecated).
 - Custom dimensions and custom metrics (scope, parameter name).

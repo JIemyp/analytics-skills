@@ -1,5 +1,5 @@
 #!/bin/bash
-# Validate the GREESPI Analytics skills. Run from anywhere: ./scripts/validate-skills.sh
+# Validate the Analytics skills. Run from anywhere: ./scripts/validate-skills.sh
 # Checks (each failing check lists the offending files and lines):
 #   1. every SKILL.md has YAML frontmatter with a name (equal to its folder) and a description that says when to use it
 #   2. no "mcp__" and no MCP tool instruction ("no MCP" statements are allowed)
@@ -10,7 +10,7 @@
 #   7. every Python file parses with the interpreter in $PYTHON (default python3; use /usr/bin/python3 for 3.9)
 #   8. every BG-derived skill folder carries the Commons Clause + MIT LICENSE
 #   9. none of the company's non-public identifiers appears anywhere in the repo outside .git
-#      (GA4 property, PostHog project, Google Ads customer id, Supabase project ref: they come from the broker)
+#      (GA4 property, PostHog project, Google Ads customer id, database project ref: they come from the client card)
 # Exit code 0 when everything passes, 1 otherwise.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -23,7 +23,7 @@ section() { echo; echo "== $1"; }
 [ -d "$SKILLS" ] || { echo "no skills/ directory at $SKILLS"; exit 1; }
 SKILL_FILES=$(find "$SKILLS" -name SKILL.md -type f | sort)
 COUNT=$(echo "$SKILL_FILES" | wc -l | tr -d ' ')
-echo "GREESPI Analytics skill validation: $COUNT SKILL.md files"
+echo "Analytics skill validation: $COUNT SKILL.md files"
 
 section "1. frontmatter: name + description that says when to use"
 while IFS= read -r f; do
@@ -69,14 +69,14 @@ for d in data-analyst statistical-analyst data-storytelling product-analytics ab
   if [ ! -f "$f" ]; then fail "$d: LICENSE missing"; elif ! grep -q "Commons Clause License Condition v1.0" "$f"; then fail "$d: LICENSE lacks the Commons Clause text"; fi
 done
 
-section "9. no non-public identifiers in the repo (they come from the broker)"
+section "9. no non-public identifiers in the repo (they come from the client card)"
 # The values are never stored in this public repo. They are read from a local,
 # untracked file named by FORBIDDEN_IDS_FILE (one extended-regex alternative per line).
 # Without that file the check is skipped and says so.
 if [ -n "${FORBIDDEN_IDS_FILE:-}" ] && [ -s "$FORBIDDEN_IDS_FILE" ]; then
   IDS=$(grep -v '^[[:space:]]*$' "$FORBIDDEN_IDS_FILE" | paste -sd'|' -)
   hits=$(grep -rnE -e "$IDS" "$ROOT" --exclude-dir=.git 2>/dev/null | cut -d: -f1,2)
-  [ -n "$hits" ] && { echo "$hits" | sed "s#^$ROOT/##" | head -20; fail "non-public identifier present (file:line shown, the value is not printed); use the broker secret instead"; }
+  [ -n "$hits" ] && { echo "$hits" | sed "s#^$ROOT/##" | head -20; fail "non-public identifier present (file:line shown, the value is not printed); use the client card instead"; }
 else
   echo "skipped: set FORBIDDEN_IDS_FILE to a local file listing the values that must not appear"
 fi

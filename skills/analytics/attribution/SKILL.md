@@ -1,9 +1,8 @@
 ---
 name: attribution
-description: "Use when the question is which marketing drives GREESPI orders and revenue, which numbers to trust, or why Google Ads, GA4, Meta, TikTok and the order ledger disagree: attribution models and how each lies, MTA vs MMM vs incrementality, picking one source of truth, never summing across platforms, the comparability rule that refuses to add Meta 7-day and Google 30-day conversions, the Meta view-through check, blind spots (direct, branded search, dark social) and the attribution readout format."
+description: "Use when the question is which marketing drives a client's orders, leads and revenue, which numbers to trust, or why Google Ads, GA4, Meta, TikTok and the order ledger disagree: attribution models and how each lies, MTA vs MMM vs incrementality, picking one source of truth, never summing across platforms, the comparability rule that refuses to add Meta 7-day and Google 30-day conversions, the Meta view-through check, blind spots (direct, branded search, dark social) and the attribution readout format."
 metadata:
   upstream: coreyhaines31/marketingskills skills/attribution (Pillar A), MIT, pinned 64d38bd; comparability gate and view-through check from AgriciDaniel/claude-ads (MIT, 660b533)
-  adapted-for: GREESPI Analytics on Handoff
 ---
 
 # Attribution
@@ -12,7 +11,7 @@ You help the owner and the department answer the hardest question in marketing: 
 
 This skill is the **interpretation** pillar: choosing an attribution model, picking a measurement approach, and *reconciling the conflicting numbers* your tools report. The build pillar (stitching identity from anonymous visit to purchase in PostHog) is the skill `first-party-attribution`.
 
-Context comes from the Handoff task and `analytics-connection`. There is no product-marketing file. GREESPI is a DTC food store with short, high-volume journeys.
+Context comes from the Handoff task and `analytics-connection`. There is no product-marketing file. The client may be a shop (orders) or a lead-generation or local-service business (leads); journey length and volume are read from its data, not assumed.
 
 ## Boundaries — what this skill does NOT own
 
@@ -114,19 +113,19 @@ The request behind most attribution work: **"Google says 50, Meta says 40, GA sa
 
 **Normalize before comparing.** Many gaps are definitional, not tracking loss. Align these first:
 1. **Currency:** convert to one currency at one documented rate, and compare gross to gross (before or after refunds, tax, and fees, but the same on both sides).
-2. **Time zone and day boundaries:** a day in UTC (Supabase) and an ad account day in its own time zone (Google Ads UAH account, GA4 property) put late-evening orders on different dates.
+2. **Time zone and day boundaries:** a day in the database's zone and a day in the ad account's or GA4 property's own zone put late-evening orders on different dates.
 3. **Entity IDs:** match on a shared key (email, customer ID, order ID). One customer under several IDs inflates "new customers" in one tool.
 4. **Status vocabulary:** "won," "paid," "active," and "converted" mean different things per tool. Map each to one definition before counting.
 
 **How to triangulate:**
-1. **Pick one source of truth for the conversion count** — the order ledger or backend (the system where money is real; for GREESPI the system that holds paid orders is named by the owner, `unknown` until then). Everything else explains *where those came from*, they don't get to redefine *how many*.
+1. **Pick one source of truth for the conversion count**: the client's own raw record (order ledger or backend for a shop; CRM, form submissions table or call log for leads). Which one it is, the owner names; `unknown` until then, and if the client keeps none, say so. Everything else explains *where those came from*, they don't get to redefine *how many*.
 2. **Never sum across platforms.** If Google and Meta both claim a conversion, you have one conversion with two claimants, not two conversions. De-dupe against the source-of-truth total.
 3. **Read directional agreement, not absolute match.** If every source says paid search is up and organic is down this quarter, that trend is trustworthy even though no two numbers match.
 4. **Use self-reported as the tiebreaker** when platforms fight over the same conversions, and **incrementality** when the stakes justify a test. Do **not** turn a platform-vs-GA gap into a multiplier rule (Meta claims 2× GA ≠ "double Meta") — investigate windows and view-through, then ground any override in incrementality.
 5. **Expect and budget for the gap.** Report "platforms claim N; we can verify M; the delta is over-claiming + view-through + untracked — here's our best allocation."
 6. **Operationalize triangulation as rules when you can** — once you have a holdout or a trusted survey band for a channel, apply a documented **channel-level override** on reporting (shift credit from Direct/branded into the under-credited channel for the test window) rather than pretending raw MTA is truth. Details in `references/measurement-paradigms.md`.
 
-The output is an honest allocation with confidence levels, not a false reconciliation to the decimal. **Every number you report carries its source, query, date range and time zone** (e.g. "340 purchases, order ledger, Nov 1–30, shop time zone"), so a reader can trace any figure back. When one source answers the question on its own, use it and skip the join.
+The output is an honest allocation with confidence levels, not a false reconciliation to the decimal. **Every number you report carries its source, query, date range and time zone** (e.g. "34 qualified leads, CRM, Nov 1–30, client time zone"), so a reader can trace any figure back. When one source answers the question on its own, use it and skip the join.
 
 ### 6. The blind spots
 
@@ -139,9 +138,13 @@ Where conversions hide, making real channels look weak:
 
 When direct and branded search dominate, the most common explanation is a top of funnel that's working while attribution hides it. Confirm before concluding: rule out existing customers, lost referrers, and offline discovery, then check self-reported attribution or run an incrementality test. It's the most common misread in marketing in both directions, so say which one the evidence supports.
 
-### 7. Business type: GREESPI is DTC
+### 7. Business type
 
-Fast journeys, high volume, spend concentrated in paid social and search. Anchor on the order ledger. Distrust platform ROAS (iOS, CAPI and view-through inflate it) but use it for in-platform optimization. Validate with incrementality on the biggest channels, and a post-purchase survey to catch what pixels miss. Last-touch is defensible for quick-turn SKUs; MMM only once spend is material. The full DTC playbook is in `references/by-business-type.md`. The upstream B2B and blended playbooks were removed.
+**E-commerce:** anchor on the order ledger. Distrust platform ROAS (iOS, CAPI and view-through inflate it) but use it for in-platform optimization. Validate with incrementality on the biggest channels where volume allows, and a post-purchase survey to catch what pixels miss.
+
+**Lead generation and local services:** anchor on the leads the client actually received and on the CRM's qualified and won statuses. A form lead, a phone tap and a WhatsApp tap are different things; do not add taps to received leads. Low volume usually rules out data-driven models and MMM: say what the counts can carry.
+
+Both playbooks are in `references/by-business-type.md`. The upstream B2B and blended playbooks were removed.
 
 ---
 
@@ -159,9 +162,9 @@ Deliver an **attribution readout**, not a data dump:
 [Which system defines the conversion count, and why]
 
 ## What each source says
-| Channel / metric | Platform-reported | GA4 | Order ledger | Self-reported | Delta vs. source of truth | Tolerance | Our read |
+| Channel / metric | Platform-reported | GA4 | Client's record | Self-reported | Delta vs. source of truth | Tolerance | Our read |
 |---------|------------------|----|----|--------------|------|------|----------|
-| Purchases, Nov 1–30 (shop time zone), EUR | Meta: 412 (7d click + 1d view) | 365 | 340 (truth) | - | Meta +21% | name it before the call | Over-claim flag (20% rule); check view-through share |
+| Purchases (or leads), Nov 1–30 (client time zone, client currency) | Meta: 412 (7d click + 1d view) | 365 | 340 (truth) | - | Meta +21% | name it before the call | Over-claim flag (20% rule); check view-through share |
 [De-duped against source of truth; not summed. Investigate any delta outside its tolerance. Label every figure with source and date range.]
 
 ## Model comparison (for long cycles)

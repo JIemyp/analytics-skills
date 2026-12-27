@@ -1,16 +1,15 @@
 ---
 name: analytics-principles
-description: "Use when reviewing or producing any GREESPI analytics number, report or tracking finding: compute totals and rates by script instead of by eye, divide only matching closed observation windows, treat cohorts still inside their window as pending, label findings as observed and causes as hypotheses, argue recommendations from the stated goal, and compare acquisition sources by revenue per visitor. This is the review standard the Senior Analytics head applies to all team output."
+description: "Use when reviewing or producing any analytics number, report or tracking finding: compute totals and rates by script instead of by eye, divide only matching closed observation windows, treat cohorts still inside their window as pending, label findings as observed and causes as hypotheses, argue recommendations from the stated goal, and compare acquisition sources by revenue per visitor. This is the review standard the Senior Analytics head applies to all team output."
 metadata:
   upstream: coreyhaines31/marketingskills skills/analytics (core principles and revenue-per-visitor sections), MIT, pinned 64d38bd
-  adapted-for: GREESPI Analytics on Handoff
 ---
 
 # Analytics Principles
 
 The standing rules for every number the Analytics department produces. They come from the core-principles part of the upstream `analytics` skill (principles 5 to 8 verbatim), plus its revenue-per-visitor section. The tracking-plan, GA4 and GTM parts of that skill are in `ga4-gtm-implementation`.
 
-Context comes from the Handoff task and from `analytics-connection` (our stack). There is no product-marketing file to look up. Every number you report states its source or query, date range and time zone, and the currency it is in (the GA4 property reports USD while the site sends EUR; Google Ads is UAH).
+Context comes from the Handoff task and from `analytics-connection` (the client's stack and account ids). There is no product-marketing file to look up. Every number you report states its source or query, date range and time zone, and the currency it is in (the site, the GA4 property and the ad accounts may each use a different one).
 
 ## Use When
 
@@ -84,13 +83,13 @@ Context comes from the Handoff task and from `analytics-connection` (our stack).
   "fine, with a note" to the findings.
 
 
-### 9. One question, one denominator (GREESPI)
+### 9. One question, one denominator
 
-Sessions, users, clicks, orders and purchasers are different denominators. Name the one you used. With zero visitors a rate is undefined, not zero. Never add rates from different denominators, and never average per-campaign rates; sum the numerators and denominators, then divide (the same rule the Google Ads department uses: averages do not add).
+Sessions, users, clicks, orders, purchasers and leads are different denominators. Name the one you used. With zero visitors a rate is undefined, not zero. Never add rates from different denominators, and never average per-campaign rates; sum the numerators and denominators, then divide (the same rule the Google Ads department uses: averages do not add).
 
-### 10. Currency and time zone are part of the number (GREESPI)
+### 10. Currency and time zone are part of the number
 
-The GA4 property (`$GA4_PROPERTY_ID` from the broker; value in the company SERVICES.md) reports in USD, the site sends EUR, Google Ads reports in UAH. Do not compare or add figures across them without a documented rate and date. Day boundaries differ by system (property time zone, ad-account time zone, UTC in Supabase); line them up before comparing two dates.
+Read the currency of the site, the client's GA4 property (`GA4_PROPERTY_ID` from the client card) and each ad account before quoting money. Do not compare or add figures across them without a documented rate and date. Day boundaries differ by system (property time zone, ad-account time zone, the database's own zone); line them up before comparing two dates.
 
 ---
 

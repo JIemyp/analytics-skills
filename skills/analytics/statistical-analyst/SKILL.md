@@ -31,12 +31,12 @@ between a question and an answer. Because those implementations are hand-rolled,
 `stats_core.py --selftest` verifies all of them against published reference
 values; run it once before trusting any result.
 
-## GREESPI use
+## Use in Handoff
 
 - **Senior Analytics** uses this skill to review the Data & Product Analyst's experiment claims: unit of measurement, comparison count, re-run from raw counts, null results read through the interval.
 - **Data & Product Analyst** uses it for the test and the interval. `ab-test-readout` does the data-hygiene checks (sample ratio, cross-arm units, repeated rows) first.
 - Python on the runtime is 3.9; these scripts are standard library only and were checked on 3.9.
-- GREESPI changes to this skill (see `THIRD_PARTY_NOTICES.md`, Modifications):
+- Changes in this fork to this skill (see `THIRD_PARTY_NOTICES.md`, Modifications):
   - `run_test.py` builds the interval at the adjusted alpha when `--comparisons` is above 1, the same threshold the verdict uses (upstream built it at the unadjusted alpha, so the interval and the verdict could disagree). The printed label names the real level, for example `98.75% CI`.
   - The "significant but negligible, ignore it" verdict is replaced. Cohen's labels are conventions: the sample (8.24% vs 9.42%, a 14% relative lift) is labelled negligible at h = 0.04, while the reference file itself says such a lift can be worth millions. Judge the interval against the smallest effect worth acting on.
   - Benjamini-Hochberg is described in the references but not implemented; for several metrics or segments, apply it by hand from the sorted p-values and say so.
@@ -269,7 +269,7 @@ underpowered studies get written up as "no difference."
 - Running McNemar, paired t, ANOVA, Kruskal-Wallis, Poisson rate ratio, correlation or interrupted time series; the selector recommends these but marks them as not runnable here
 - Setting up and instrumenting the experiment itself (planning is `ab-testing`; the readout hygiene checks are `ab-test-readout`)
 - Cleaning, joining or querying raw data (see `data-analyst`)
-- Predictive modelling and machine learning (not part of the GREESPI Analytics skill set)
+- Predictive modelling and machine learning (not part of this Analytics skill set)
 - Sequential and always-valid testing; the references describe these methods but no tool implements them
 
 **Important Caveats:**

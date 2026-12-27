@@ -17,10 +17,10 @@ metadata:
 
 # Product Analytics
 
-## GREESPI use
+## Use in Handoff
 
-- GREESPI is a DTC food store (greespi.com), not SaaS. The upstream B2B event catalog and SaaS North Star table were replaced (see `references/`); the metric choice is an owner decision.
-- Event names: run `event_taxonomy_auditor.py` only on first-party names (dataLayer, Supabase `events`, PostHog). Never on Meta or TikTok event names.
+- The client is a shop or a lead-generation / local-service business, not SaaS. The upstream B2B event catalog and SaaS North Star table were replaced (see `references/`); the metric choice is an owner decision.
+- Event names: run `event_taxonomy_auditor.py` only on first-party names (dataLayer, the client's event store, PostHog). Never on Meta or TikTok event names.
 - Ecommerce events keep the GA4 recommended names (`view_item`, `add_to_cart`, `begin_checkout`, `purchase`, `refund`).
 - Retention: pass cohort counts from a read-only export (`analytics-connection`). A cohort whose window is still open (not every offset observed yet) must have a SHORTER `counts_by_offset` list, never zeros: `retention_cohort_analyzer.py` compares cohorts only at offsets they have all observed. A zero-filled open cohort looks like a collapse and is a false finding (tested in `tests/`).
 - Scripts run on Python 3.9, standard library only. Run them as `python3 "${CLAUDE_PLUGIN_ROOT}/skills/analytics/product-analytics/scripts/<script>.py" <json>`; the examples below use the bundled samples under `assets/`.
@@ -43,8 +43,8 @@ product changes.
 
 ## Inputs the advisor expects
 
-- Product type (GREESPI: DTC food ecommerce)
-- Current analytics stack (GREESPI: GA4, GTM, first-party proxy to Supabase `events` and PostHog; see `analytics-connection`)
+- Product type: e-commerce, lead generation / local services, or both (from the client card)
+- Current analytics stack of this client (read from the card and the live site; see `analytics-connection`)
 - Existing North Star + input metrics
 - Current event taxonomy + instrumentation gaps
 - Top product questions you can't answer today
@@ -56,7 +56,7 @@ Before designing the metric tree or audit, settle the inputs below. When one is 
 
 - **Product type:** B2B SaaS, consumer, marketplace, etc. (drives the North Star pattern and input metrics).
 - **The value moment:** what "delivered value" looks like for a user (defines the North Star and activation event).
-- **Current analytics stack and event taxonomy:** GA4, PostHog and Supabase plus existing events (drives the instrumentation audit and gap list).
+- **Current analytics stack and event taxonomy:** whichever of GA4, PostHog and an event store the client has, plus existing events (drives the instrumentation audit and gap list).
 
 Ask about the two or three inputs that matter most for this request, not the whole list. If the user wants a result straight away, produce it and state your assumptions at the top.
 
@@ -117,6 +117,14 @@ FIX 3 issues
 
 All three tools take the JSON file as a positional argument or `--input` (`-` reads stdin), `--format text|json` (`markdown` and `--json` are aliases), and `--output FILE`. Samples live in `assets/` (`sample_*` exit 0, `flawed_*` exit 1, `malformed_*` exit 2). Thresholds (3-5 inputs, 5pp below median, 3pp trend) are internal heuristics, not published benchmarks.
 
+## Lead generation and local services
+
+Funnel: visit → `form_start` or contact tap → `generate_lead` (accepted form), `phone_click`, `whatsapp_click` → `qualify_lead` → `close_convert_lead` (the last two from the CRM). Event names and their rules are in `ga4-gtm-implementation`.
+
+- Report each step with its own count; a tap is not a received lead.
+- Input candidates: visits to service pages, lead rate, share of leads qualified, time to first reply (only if the CRM records it), share of qualified leads won.
+- No benchmark is assumed: compare with the client's own earlier closed windows. Steps with no data are `unknown`.
+
 ## Decision frameworks
 
 ### North Star metric — what makes one good
@@ -135,9 +143,10 @@ Common patterns by product type:
 | Communication / messaging (reference only) | Messages sent per WAU |
 | Marketplace (reference only) | Successful transactions per MAU |
 | Content (reference only) | Hours of meaningful content consumed |
-| DTC food ecommerce (GREESPI candidate) | Repeat orders per active customer per month |
+| E-commerce (candidate) | Repeat orders per active customer per month |
+| Lead generation / local services (candidate) | Qualified leads per week |
 
-Don't pick "DAU" or "Revenue" as North Star — they're outputs, not value drivers. For a DTC store, revenue is the output and repeat purchase is the value signal; the final choice is an owner decision.
+Don't pick "DAU" or "Revenue" as North Star — they're outputs, not value drivers. For a store where customers return, revenue is the output and repeat purchase is the value signal; the final choice is an owner decision.
 
 ### Metric tree structure
 
@@ -236,7 +245,7 @@ If you don't have an answer, it's vanity.
 - Legal review of personal data in events
 
 **Important Caveats:**
-- The tools have no connection to GA4, PostHog, Supabase or a warehouse. Event inventories, metric trees and cohort counts are supplied as JSON.
+- The tools have no connection to GA4, PostHog, a database or a warehouse. Event inventories, metric trees and cohort counts are supplied as JSON.
 - PII detection matches property names against a keyword list and the declared PII tier. It can miss personal data stored under neutral names.
 - Curve-shape and trend labels come from fixed thresholds. They point to where to look and do not prove product-market fit or its absence.
 

@@ -19,10 +19,10 @@ metadata:
 
 The agent operates as a senior data analyst, writing production SQL, designing visualizations, running statistical tests, and translating findings into actionable business recommendations.
 
-## Data in GREESPI (read first)
+## Data in Handoff (read first)
 
-- The scripts read local CSV/TSV/JSON/JSONL files and never connect to a database. Export first, then analyse the file. The Dashboard database (Supabase, table `events`) is reached only through `analytics-connection`: one read-only `psql` export per question, always after `set default_transaction_read_only = on`. Attach the export, the SQL and the date range to the task.
-- Python on the agent runtime is 3.9. Every script here runs on 3.9 with the standard library only (GREESPI fixed the two upstream f-string cases that needed 3.12; see `THIRD_PARTY_NOTICES.md`).
+- The scripts read local CSV/TSV/JSON/JSONL files and never connect to a database. Export first, then analyse the file. A client's database or event store, if it has one, is reached only through `analytics-connection`, with the secret named in the client card (`--env NAME`; no name: `BLOCKED`): one read-only `psql` export per question, always after `set default_transaction_read_only = on`. Attach the export, the SQL and the date range to the task.
+- Python on the agent runtime is 3.9. Every script here runs on 3.9 with the standard library only (this fork fixed the two upstream f-string cases that needed 3.12; see `THIRD_PARTY_NOTICES.md`).
 - Run scripts as `python3 "$DA/scripts/<script>.py" <args>`. Sample files used in the examples below are in `${CLAUDE_PLUGIN_ROOT}/skills/analytics/data-analyst/assets/`.
 - The linter reads SQL text. Postgres decides plans: `EXPLAIN` on a read-only connection is allowed, running anything that writes is not.
 
@@ -242,13 +242,13 @@ The `is_paid` 0/1 column in the same file is reported as `42 of 122 true (34.4%)
 
 **In scope:** profiling exports for data quality, SQL review, summary reports, cohort and funnel analysis, chart choice, insight delivery.
 
-**Out of scope:** significance tests (use `statistical-analyst`), A/B readouts (`ab-test-readout`), event-taxonomy and retention checks (`product-analytics`), predictive modelling, recurring dashboards, pipelines and warehouse modelling (not part of the GREESPI Analytics skill set).
+**Out of scope:** significance tests (use `statistical-analyst`), A/B readouts (`ab-test-readout`), event-taxonomy and retention checks (`product-analytics`), predictive modelling, recurring dashboards, pipelines and warehouse modelling (not part of this Analytics skill set).
 
 **Limitations:** the tools read local CSV/TSV/JSON/JSONL files into memory (for a very large export, narrow the query by date or event and state the filter in the report; never sample silently) and never connect to a database. `query_optimizer.py` is static analysis: it does not know table sizes, indexes or the dialect, so its findings are what to check, and `EXPLAIN` decides. Thresholds marked *heuristic* in the output (missing-value bands, 15 distinct values for a measure) are this skill's defaults, not published standards.
 
 ## Related skills
 
-- `analytics-connection`: the only route to the Supabase `events` data and the stack facts.
+- `analytics-connection`: the only route to a client's data and how its stack and ids are read.
 - `statistical-analyst` and `ab-test-readout`: test any group difference before it is called real.
 - `product-analytics`: cohort retention from counts (closed vs open cohorts) and event-name audit.
 - `data-storytelling`: checks every figure in the finished report before it goes out.

@@ -1,6 +1,6 @@
 # Detection and verification: static signatures, dynamic checks, codebase greps
 
-GREESPI extract (sections B, C, D and the ecommerce moment) of the upstream conversion-moments reference. The per-tool form catalog, the shipped detector snippets and the rows for ad platforms we do not run were removed.
+Extract (sections B, C, D and the ecommerce moment) of the upstream conversion-moments reference. The per-tool form catalog, the shipped detector snippets and the rows for ad platforms we do not run were removed.
 
 ### B. Static detection signatures (grep fetched HTML + inline JS)
 
@@ -16,7 +16,7 @@ GREESPI extract (sections B, C, D and the ecommerce moment) of the upstream conv
 | CookieYes | `cdn-cookieyes.com/client_data/` | |
 | Other CMPs | `app.usercentrics.eu` ; `cmp.osano.com` ; `app.termly.io/embed` ; `complianz` ; `klaro` | |
 | Consent Mode | `gtag('consent', 'default'` ; `'ad_storage'` | denied default + no CMP wiring = silent loss |
-| sGTM (server-side GTM) | `gtm.js`/`/gtag/js` loaded from NON-Google domain (a first-party subdomain); `server_container_url` ; `transport_url` ; custom loader = own-domain script with randomized path (our proxy is a first-party endpoint: confirm its host from the page, do not assume) | Runtime cookie FPID = strong sGTM signal; GA hits to `<subdomain>/g/collect` |
+| sGTM (server-side GTM) | `gtm.js`/`/gtag/js` loaded from NON-Google domain (a first-party subdomain); `server_container_url` ; `transport_url` ; custom loader = own-domain script with randomized path (a first-party proxy, if the client has one: confirm its host from the page, do not assume) | Runtime cookie FPID = strong sGTM signal; GA hits to `<subdomain>/g/collect` |
 | Other analytics | `cdn.segment.com` ; `plausible.io/js` ; `posthog` ; `static.hotjar.com` ; `clarity.ms/tag` | Context |
 | Attribution capture | hidden inputs named `utm_source`/`gclid` in forms; third-party attribution-capture scripts | Attribution-capture attempt |
 
@@ -112,6 +112,6 @@ grep -rn "utm_source" -- **/*form*                              # hidden-field c
 Cross-check: dataLayer event names pushed in code must EXACTLY match predicate strings in the fetched gtm.js container - mismatch (`formSubmitted` in code vs `form_submit` in GTM) = complete silent failure.
 
 
-## 4. Ecommerce moments (GREESPI)
+## 4. Ecommerce moments
 
-The inference problem above mostly does not exist for purchases, because an order record does. The purchase moment is the site's own confirmed-order dataLayer push (`purchase` with `ecommerce.event_id` and `transaction_id`). Check, in order: the push happens once per confirmed order; its value, currency and ids are right; the pixel tags read the same `event_id`; the proxy forwards the same `event_id`; consent is respected by every sender. Hosted checkouts on another domain cannot carry the click ID across: a structural limit, not a configuration mistake.
+The inference problem above mostly does not exist for purchases, because an order record does. The purchase moment is the site's own confirmed-order dataLayer push (`purchase` with `ecommerce.event_id` and `transaction_id`). Check, in order: the push happens once per confirmed order; its value, currency and ids are right; the pixel tags read the same `event_id`; the server copy, if there is one, forwards the same `event_id`; consent is respected by every sender. Hosted checkouts on another domain cannot carry the click ID across: a structural limit, not a configuration mistake.

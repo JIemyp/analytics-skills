@@ -49,7 +49,7 @@ class Allowlist(unittest.TestCase):
         self.refused("POST", DATA + ":runReport/../keyEvents")
 
     def test_cli_exit_codes(self):
-        body = os.path.join(tempfile.gettempdir(), "greespi_body_%d.json" % os.getpid())
+        body = os.path.join(tempfile.gettempdir(), "agency_body_%d.json" % os.getpid())
         with open(body, "w") as handle:
             handle.write('{"metrics": []}')
         try:
@@ -64,7 +64,7 @@ class Allowlist(unittest.TestCase):
             os.unlink(body)
 
     def test_property_placeholder_is_filled_from_the_environment(self):
-        body = os.path.join(tempfile.gettempdir(), "greespi_body_ph_%d.json" % os.getpid())
+        body = os.path.join(tempfile.gettempdir(), "agency_body_ph_%d.json" % os.getpid())
         with open(body, "w") as handle:
             handle.write('{"metrics": []}')
         url = "https://analyticsdata.googleapis.com/v1beta/properties/{GA4_PROPERTY_ID}:runReport"
@@ -96,7 +96,7 @@ class Allowlist(unittest.TestCase):
 @unittest.skipUnless(shutil.which("openssl"), "openssl binary not available")
 class Signing(unittest.TestCase):
     def test_token_signature_verifies_and_key_is_not_left_on_disk(self):
-        workdir = tempfile.mkdtemp(prefix="greespi_sig_")
+        workdir = tempfile.mkdtemp(prefix="agency_sig_")
         try:
             key = os.path.join(workdir, "k.pem")
             pub = os.path.join(workdir, "p.pem")
@@ -127,7 +127,7 @@ class Signing(unittest.TestCase):
 
     def test_openssl_route_signs_correctly_and_cleans_up(self):
         """sign_jwt prefers google-auth when it is importable; the runtime may not have it, so test the openssl route itself."""
-        workdir = tempfile.mkdtemp(prefix="greespi_ossl_")
+        workdir = tempfile.mkdtemp(prefix="agency_ossl_")
         try:
             key, pub = os.path.join(workdir, "k.pem"), os.path.join(workdir, "p.pem")
             subprocess.run(["openssl", "genrsa", "-out", key, "2048"], check=True, capture_output=True)
@@ -150,7 +150,7 @@ class Signing(unittest.TestCase):
             shutil.rmtree(workdir, ignore_errors=True)
 
     def test_check_command_never_prints_the_key(self):
-        workdir = tempfile.mkdtemp(prefix="greespi_chk_")
+        workdir = tempfile.mkdtemp(prefix="agency_chk_")
         try:
             key = os.path.join(workdir, "k.pem")
             subprocess.run(["openssl", "genrsa", "-out", key, "2048"], check=True, capture_output=True)
@@ -166,7 +166,7 @@ class Signing(unittest.TestCase):
             shutil.rmtree(workdir, ignore_errors=True)
 
     def test_missing_or_bad_secret_is_a_config_error(self):
-        body = os.path.join(tempfile.gettempdir(), "greespi_b_%d.json" % os.getpid())
+        body = os.path.join(tempfile.gettempdir(), "agency_b_%d.json" % os.getpid())
         with open(body, "w") as handle:
             handle.write("{}")
         try:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only caller for the GA4 Data API, the GA4 Admin API and the Tag Manager API.
 
-GREESPI script, original to this repository (no upstream code). Python 3.9, standard library only.
+Original to this repository (no upstream code). Python 3.9, standard library only.
 
 Why it exists: agents have no tool servers and no stored keys. The service-account JSON arrives
 as the environment variable GOOGLE_SERVICE_ACCOUNT_JSON, injected for ONE command by the broker:
@@ -17,9 +17,9 @@ What it enforces in code, so a prompt rule is not the only guard:
     reports, runAccessReport, searchChangeHistoryEvents). Anything else is REFUSED, exit 3;
   * there is no PUT, PATCH or DELETE command at all.
 A URL may contain the placeholder {GA4_PROPERTY_ID}; it is replaced by the environment variable of
-that name (the property id comes from the broker, it is not written in the repository):
+that name (the property id comes from the client card: export it in the same shell call, it is not written in the repository):
 
-    handoff-with GOOGLE_SERVICE_ACCOUNT_JSON,GA4_PROPERTY_ID -- python3 google_api.py get \
+    export GA4_PROPERTY_ID="<from the client card>"; handoff-with GOOGLE_SERVICE_ACCOUNT_JSON,GA4_PROPERTY_ID -- python3 google_api.py get \
         'https://analyticsadmin.googleapis.com/v1beta/properties/{GA4_PROPERTY_ID}/keyEvents'
 
 A missing or non-numeric GA4_PROPERTY_ID is a config error (exit 1). The allowlist is checked on the

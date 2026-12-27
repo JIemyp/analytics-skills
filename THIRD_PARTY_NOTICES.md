@@ -1,6 +1,6 @@
 # Third-party notices
 
-This repository (GREESPI Analytics skills for the Handoff agent platform) is assembled from the open-source projects listed below. Each project's license text is reproduced in full at the end of this file, as its license requires. The Commons Clause + MIT text is also copied as a `LICENSE` file into every skill directory derived from `borghei/Claude-Skills`.
+This repository (Analytics skills for the Handoff agent platform) is assembled from the open-source projects listed below. Each project's license text is reproduced in full at the end of this file, as its license requires. The Commons Clause + MIT text is also copied as a `LICENSE` file into every skill directory derived from `borghei/Claude-Skills`.
 
 Sources were cloned with `git clone --depth 1` on 2026-12-12 and are untrusted input: no script from a clone was run in place. Pinned commits are listed per project.
 
@@ -15,11 +15,11 @@ Sources were cloned with `git clone --depth 1` on 2026-12-12 and are untrusted i
 | PostHog/skills (PH) | MIT, Copyright (c) 2025 | `517f682` | `posthog-debugger`, `posthog-experiment-audit` |
 | JIemyp/claude-seo (SEO), a fork of AgriciDaniel/claude-seo | MIT, Copyright (c) 2026 agricidaniel | `b722207` | `ga4-data-api` (authentication convention, quota notes, request shape) |
 
-Files taken from the sources keep their upstream author credit. Files and sections written for GREESPI (`analytics-connection`, `analytics-write`, `analytics-team-checklist`, `scripts/validate-skills.sh`, `tests/`, the helper scripts named under Modifications) are original to this repository.
+Files taken from the sources keep their upstream author credit. Files and sections written for this fork (`analytics-connection`, `analytics-write`, `analytics-team-checklist`, `scripts/validate-skills.sh`, `tests/`, the helper scripts named under Modifications) are original to this repository.
 
 ## Commons Clause note (BG)
 
-The Commons Clause condition says the license does not grant the right to "Sell" the Software, meaning to provide to third parties, for a fee or other consideration, a product or service whose value derives entirely or substantially from the Software. GREESPI uses these skills only inside its own agents (internal business use). Do not resell this repository or a service built mainly on the BG-derived directories. The Commons Clause notice and MIT text must stay with every copy: they are in each BG-derived skill directory as `LICENSE`. This is a plain reading of the license text, not legal advice.
+The Commons Clause condition says the license does not grant the right to "Sell" the Software, meaning to provide to third parties, for a fee or other consideration, a product or service whose value derives entirely or substantially from the Software. This fork is meant for use only inside its owner's own agents (internal business use). Do not resell this repository or a service built mainly on the BG-derived directories. The Commons Clause notice and MIT text must stay with every copy: they are in each BG-derived skill directory as `LICENSE`. This is a plain reading of the license text, not legal advice.
 
 ## Apache-2.0 note (GG)
 
@@ -27,7 +27,7 @@ The Commons Clause condition says the license does not grant the right to "Sell"
 
 ## Modifications
 
-Changes are listed per upstream project. Skill text was edited throughout (outdated items fixed, our stack facts added, Handoff rules added); the list below records what was removed, what code changed, and what was added. Unmodified upstream files keep their upstream wording.
+Changes are listed per upstream project. Skill text was edited throughout (outdated items fixed, client-stack instructions added, Handoff rules added); the list below records what was removed, what code changed, and what was added. Unmodified upstream files keep their upstream wording.
 
 ### Code modifications (all scripts run on Python 3.9, standard library only)
 
@@ -41,17 +41,21 @@ Changes are listed per upstream project. Skill text was edited throughout (outda
 | `skills/analytics/ab-test-readout/scripts/stats_lib.py` (BG) | Docstring only | Names the new skill |
 | `skills/analytics/ab-test-readout/` (BG) | Only `hypothesis_tester.py` and `stats_lib.py` kept; the ML scripts (`feature_selector.py`, `model_evaluator.py`, `experiment_tracker.py`), the CSV assets and `assets/contract.json` of `data-scientist` were not imported; `SKILL.md` was rewritten for the A/B parts | Not needed by the Analytics roles |
 | `skills/analytics/data-analyst/SKILL.md`, cohort and growth SQL (BG) | Cohort: `EXTRACT(MONTH FROM AGE(...))` replaced by `EXTRACT(YEAR FROM AGE(...)) * 12 + EXTRACT(MONTH FROM AGE(...))`. Growth: `/ prev_revenue` replaced by `/ NULLIF(prev_revenue, 0)`. A closed-cohort rule was added | Month 13 read as month 1; the growth SQL failed the skill's own `UNGUARDED_DIVISION` rule |
-| `skills/analytics/data-analyst/SKILL.md`, `statistical-analyst/SKILL.md`, `data-storytelling/SKILL.md`, `product-analytics/SKILL.md` (BG) | Command paths rewritten to `${CLAUDE_PLUGIN_ROOT}/skills/analytics/...`; links to other BG skills removed; a "GREESPI use" block added; the B2B SaaS event catalog and North Star table in `product-analytics/references` replaced by a DTC ecommerce catalog and an owner-decision note | Platform paths; no SaaS content |
+| `skills/analytics/data-analyst/SKILL.md`, `statistical-analyst/SKILL.md`, `data-storytelling/SKILL.md`, `product-analytics/SKILL.md` (BG) | Command paths rewritten to `${CLAUDE_PLUGIN_ROOT}/skills/analytics/...`; links to other BG skills removed; a "Use in Handoff" block added; the B2B SaaS event catalog and North Star table in `product-analytics/references` replaced by an e-commerce and lead-generation catalog and an owner-decision note | Platform paths; no SaaS content |
 
 ### New code (original to this repository, not derived from the sources)
 
 | File | What it does |
 |---|---|
 | `skills/analytics/ga4-data-api/scripts/google_api.py` | Read-only caller for the GA4 Data API, GA4 Admin API and Tag Manager API from `GOOGLE_SERVICE_ACCOUNT_JSON`. Read-only scopes, three hosts, POST only for report and read-search methods, token signed with google-auth or the `openssl` binary |
-| `skills/analytics/analytics-connection/scripts/posthog_api.py` | Read-only PostHog API caller: GET under the configured project, one HogQL SELECT through the query endpoint |
-| `skills/analytics/analytics-connection/scripts/pg_read_export.py` | Read-only SQL export from the Supabase database through `psql`, with `set default_transaction_read_only = on` first and a SELECT-only guard |
+| `skills/analytics/analytics-connection/scripts/posthog_api.py` | Read-only PostHog API caller: GET under the configured project, one HogQL SELECT through the query endpoint; `--key-env NAME` picks the key variable |
+| `skills/analytics/analytics-connection/scripts/pg_read_export.py` | Read-only SQL export from a Postgres database (variable named by the required `--env`) through `psql`, with `set default_transaction_read_only = on` first and a SELECT-only guard |
 | `skills/analytics/posthog-debugger/scripts/ph_page_check.py` | Static page check for the PostHog install plus an optional headless Playwright mode |
 | `skills/analytics/posthog-debugger/scripts/ph_inspect.js` | In-page inspection adapted from the JavaScript snippets of PostHog/skills `posthog-debugger` (MIT): masked token, no debug false positive when the run added the parameter, internal fields reported as unknown when absent |
+
+### Multi-client adaptation (this fork)
+
+The skills read the stack and account ids from the client card and the live site; every part is optional. Lead-generation and local-service parts were added to `ga4-gtm-implementation`, `conversion-tracking-audit`, `product-analytics`, `server-side-tracking`, `attribution` and `tracking-discrepancies`. Code: `pg_read_export.py` requires `--env NAME`; `posthog_api.py` accepts `--key-env NAME`.
 
 ### Content removed from the sources (the "common stripping")
 

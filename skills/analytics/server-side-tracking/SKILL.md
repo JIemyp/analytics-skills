@@ -1,9 +1,8 @@
 ---
 name: server-side-tracking
-description: "Use when auditing or planning the GREESPI server side of tracking: the dataLayer to GTM to first-party proxy to Supabase events, PostHog and Meta CAPI path, TikTok Events API, browser and server deduplication, event_id, consent, hashing, replay, retries and latency. Gives the architecture checklist, the canonical event contract, the dedup rules for Meta, TikTok and GA4, Event Match Quality targets and the completion evidence a tracking review needs. Read-only audit; any change is a plan under analytics-write."
+description: "Use when auditing or planning the server side of a client's tracking: first-party proxy or server GTM, own event store, PostHog, Meta CAPI, TikTok Events API, browser and server deduplication, event_id, consent, hashing, replay, retries and latency. Gives the architecture checklist, the canonical event contract, the dedup rules for Meta, TikTok and GA4, Event Match Quality targets and the completion evidence a tracking review needs. Read-only audit; any change is a plan under analytics-write."
 metadata:
   upstream: AgriciDaniel/claude-ads skills/ads-server-side-tracking and ads/references/conversion-tracking.md (MIT, 660b533); platform dedup facts from coreyhaines31/marketingskills conversion-tracking meta and other-platforms references (MIT, fcf1c83)
-  adapted-for: GREESPI Analytics on Handoff
 ---
 
 # Server-Side Tracking Audit
@@ -17,21 +16,25 @@ Audit server-side tracking, the first-party proxy, Meta CAPI, the TikTok Events 
 - Planning a change to the proxy, CAPI or the Events API (the plan goes to `analytics-write`).
 - Writing the evidence for a completed tracking review.
 
-## Our path
+## The client's path
+
+Establish it first from the client card and the live site (`analytics-connection`); do not assume one. A client may have any subset of this, including none of the server part: what it does not have is `not_applicable`, not `fail`.
 
 ```
 site dataLayer push (event_id created ONCE)
-  -> GTM (GTM-N3ZSWHS5 greespi.com, GTM-TDQK2TVT impact.greespi.com)
+  -> GTM (container id from the client card)
        -> GA4 (property from `GA4_PROPERTY_ID`)  -> Meta Pixel -> TikTok Pixel   (consent rules)
-  -> first-party proxy
-       -> Dashboard Supabase table events
+  -> server side, if the client has one (first-party proxy, server GTM, a platform's native channel)
+       -> own event store
        -> PostHog project (`POSTHOG_PROJECT_ID`)
        -> Meta CAPI, TikTok Events API                    (consent rules)
 ```
 
-Whether the proxy forms `event_id` itself or takes the dataLayer one, and whether the GTM Meta and TikTok tags reuse the same value, is `unknown` until read from the container and the proxy payloads. State it as `unknown`, never as assumed.
+Whether the server side forms `event_id` itself or takes the dataLayer one, and whether the GTM Meta and TikTok tags reuse the same value, is `unknown` until read from the container and the server payloads. State it as `unknown`, never as assumed.
 
-## The checklist (upstream steps, our nouns)
+For a lead-generation or local-service client the server copy is of the lead (GA4 `generate_lead`, Meta `Lead`): the same one-`event_id` rule applies, and the CRM status change (qualified, won) is a later event from the CRM, not a second lead. Event names: `ga4-gtm-implementation`.
+
+## The checklist (upstream steps)
 
 1. Load `references/event-contract-and-audit.md`. (The upstream step that runs a diagnose tool on exports is dropped: nothing in this department runs it.)
 2. Map the components: collection, consent, transport, transformation, destination, storage and observability.
@@ -66,11 +69,11 @@ Critical findings need observed impact: no primary event, confirmed double count
 
 > Trace one real test event from user action to browser request, server request, platform receipt, deduplication, report, and CRM record.
 
-For us: dataLayer, GTM tags, proxy, Supabase `events` / PostHog (`POSTHOG_PROJECT_ID`) / CAPI, platform report. A tracking review is complete only when it names the tested events, environments, time window, consent states, payload evidence, platform diagnostics, order-ledger reconciliation, gaps, confidence and an owner for remediation. Never infer health from configuration screenshots alone. The trace needs a real test event; if the owner has not said yes to firing one, the trace is `unknown` and the review is partial.
+For this client: dataLayer, GTM tags, server side or proxy, event store / PostHog / CAPI, platform report (only the parts it has). A tracking review is complete only when it names the tested events, environments, time window, consent states, payload evidence, platform diagnostics, reconciliation with the client's own raw record (order ledger, CRM, form submissions, event store), gaps, confidence and an owner for remediation. With no raw record, say so: the source of truth is `unknown` until the owner names it. Never infer health from configuration screenshots alone. The trace needs a real test event; if the owner has not said yes to firing one, the trace is `unknown` and the review is partial.
 
 ## Daily health check (read-only)
 
-Server-side sending fails silently. Compare, for the same date and time zone, the count of `purchase` rows in Supabase `events`, the PostHog `purchase` count, and the order ledger (`analytics-connection` for each route). A drop in one with the others stable is the signal; the cause is a hypothesis until the proxy log or payload shows it.
+Server-side sending fails silently. Where the client has a server side, compare, for the same date and time zone, the count of the conversion (`purchase`, or `generate_lead`) in its event store, the PostHog count and its own order ledger or CRM (`analytics-connection` for each route; skip what it does not have). A drop in one with the others stable is the signal; the cause is a hypothesis until the proxy log or payload shows it. With no server side this check is `not_applicable`.
 
 ## Related skills
 

@@ -1,6 +1,6 @@
 ## Meta diagnostic reference (Part B of the upstream)
 
-Our dedup contract: ONE `event_id` created at the dataLayer push, copied unchanged by the GTM pixel tag (`eventID`) and by the proxy that sends the CAPI event. Meta deduplicates on `event_name` + `event_id` only. Meta Pixel and CAPI fire only with the consent rules in place.
+The dedup contract: ONE `event_id` created at the dataLayer push, copied unchanged by the GTM pixel tag (`eventID`) and by whatever server side sends the CAPI event (no CAPI: `not_applicable`). Meta deduplicates on `event_name` + `event_id` only. Meta Pixel and CAPI fire only with the consent rules in place.
 
 **Reading the Diagnostics tab.** Meta surfaces problems here that neither Overview nor Test
 Events will show. Two behaviours worth knowing before interpreting what a user reports:

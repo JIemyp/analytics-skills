@@ -1,16 +1,15 @@
 ---
 name: conversion-tracking-audit
-description: "Use when auditing or diagnosing GREESPI conversion tracking to Google Ads, GA4, Meta and TikTok: conversions missing or doubled, 'tracking stopped', numbers that do not match, a purchase that fires but never arrives, double Primary conversion actions, consent that silently blocks tags, a Meta event that does not deduplicate. Gives the non-negotiable rules, the verdict bands, the evidence procedure, the status decoders and failure catalogs. Diagnosis only: any fix is a written plan under analytics-write."
+description: "Use when auditing or diagnosing a client's conversion tracking to Google Ads, GA4, Meta and TikTok: conversions missing or doubled, 'tracking stopped', numbers that do not match, a purchase or lead that fires but never arrives, double Primary conversion actions, consent that silently blocks tags, a Meta event that does not deduplicate. Gives the non-negotiable rules, the verdict bands, the evidence procedure, the status decoders and failure catalogs. Diagnosis only: any fix is a written plan under analytics-write."
 metadata:
   upstream: coreyhaines31/marketingskills skills/conversion-tracking (SKILL.md rules and audit, references audit-playbook, google-ads Part B, meta Part B, other-platforms TikTok part, ecommerce shared mechanics, conversion-moments B-D), MIT, pinned fcf1c83
-  adapted-for: GREESPI Analytics on Handoff
 ---
 
 # Conversion Tracking Audit
 
 Find out exactly why existing conversion tracking does not work, or prove that it does. Everything you report should say how you learned it.
 
-One rule sits above everything else. If a test conversion can safely be fired, the job isn't done until one demonstrably arrived. And if it can't be fired, say plainly what remains unverified rather than implying it all works. **In GREESPI a test conversion is never fired by this department on its own**: a real test purchase fires a real conversion into real ad accounts, distorts reporting and feeds bidding. It needs the exact URL, a test marker, and the owner's recorded yes in the task (`analytics-write`). Without it, the status is `unknown`.
+One rule sits above everything else. If a test conversion can safely be fired, the job isn't done until one demonstrably arrived. And if it can't be fired, say plainly what remains unverified rather than implying it all works. **This department never fires a test conversion on its own**: a real test purchase or lead fires a real conversion into real ad accounts, distorts reporting and feeds bidding. It needs the exact URL, a test marker, and the owner's recorded yes in the task (`analytics-write`). Without it, the status is `unknown`.
 
 What this skill is not: it does not build or edit tags (the upstream recipes, snippets and `build_recipe.py` were left out on purpose), and it does not change the Google Ads account (that is the Google Ads department's, after the owner's decision).
 
@@ -20,9 +19,22 @@ What this skill is not: it does not build or edit tags (the upstream recipes, sn
 - GA4, Google Ads, Meta and TikTok disagree and the gap is outside the normal band (`tracking-discrepancies`).
 - Reviewing a tracking change after it was made (verification), or before the head accepts a tracking report.
 
-## Our stack
+## The client's stack
 
-GTM-N3ZSWHS5 (greespi.com) and GTM-TDQK2TVT (impact.greespi.com) read the site's own ecommerce dataLayer; the GA4 property (`$GA4_PROPERTY_ID` from the broker; USD, the site sends EUR); a first-party proxy forwards events to Supabase `events`, the PostHog project (`POSTHOG_PROJECT_ID`) and Meta CAPI; Meta Pixel and TikTok fire with consent rules; the Google Ads account (`GOOGLE_ADS_CUSTOMER_ID` from the broker; UAH), tag AW-11410290306. Access is only through the broker (`analytics-connection`). The conversion moment is a purchase, so the order record exists: the hard problems are value correctness, deduplication across senders, funnel events, consent, and refunds.
+Read the client card, then detect what the site really runs (`analytics-connection`): GTM container, GA4 property (`GA4_PROPERTY_ID`), a server side or first-party proxy, PostHog, an own event store, Meta Pixel and CAPI, TikTok, the Google Ads account (`GOOGLE_ADS_CUSTOMER_ID`). Each is optional: a part the client does not have is `not_applicable`, not `fail`. Access is only through the broker. For a shop the conversion moment is a purchase, so an order record exists: the hard problems are value correctness, deduplication across senders, funnel events, consent, and refunds.
+
+## Lead generation and local services
+
+The conversion moments are different, and each is audited on its own:
+
+| Moment | GA4 event | What proves it | Traps |
+|---|---|---|---|
+| Form sent successfully | `generate_lead` (recommended name) | the form backend, inbox or CRM holds the same submission | firing on the submit click or on the automatic `form_submit`; inline AJAX success that never loads a page; third-party iframe forms |
+| Phone click | custom, e.g. `phone_click` | a tap only; an answered call needs call tracking or the client's call log | counted as a call; `tel:` click and website-call conversion both Primary |
+| WhatsApp click | custom, e.g. `whatsapp_click` | a click only; a received message is in WhatsApp or the CRM | counted as a lead received |
+| Qualified lead | `qualify_lead`, then `close_convert_lead` (recommended names) | the CRM status | imported without a shared id or click id, so it cannot be joined |
+
+Reconcile form leads with the form backend or CRM, not with the tags. Without such a record, say so: the source of truth is `unknown` until the owner names it. Spam and test submissions are excluded before the count.
 
 ## Non-negotiables
 
@@ -52,7 +64,7 @@ Route on the symptom, then gather evidence in this order: static recon of the pa
 | "Way too many conversions" | Duplicate senders (a pixel and a server event without a shared `event_id`, or a tag and a GA4 import both Primary), Every-versus-One counting, or confirmation-page refreshes |
 | "Some conversions come through, nowhere near all" | Inventory every sender before any verdict, then look at structural loss (consent, blockers, Safari) |
 | "The conversion is in GA4, but the campaign gets no credit" | Attribution loss. The click ID chain first |
-| "The revenue numbers are wrong" | Value integrity: tax and shipping in or out, currency (EUR sent, USD in GA4, UAH in Ads), refunds never adjusted |
+| "The revenue numbers are wrong" | Value integrity: tax and shipping in or out, currency (site, GA4 property and ad account may differ), refunds never adjusted |
 | "Meta ROAS looks way better than Google" | Windows differ, and refunds only exist on one side. Google Ads supports conversion adjustments and Meta documents no refund mechanism |
 | "Conversions record, but Smart Bidding ignores them" | Account settings: Primary vs Secondary, Include in Conversions, campaign goal setup (the Ads department reads these) |
 
@@ -77,7 +89,7 @@ Route on the symptom, then gather evidence in this order: static recon of the pa
 
 - Each real-world conversion sent from both browser and server must share the same `event_id` and event name, because Meta deduplicates on that pair only. `lead` versus `Lead` are different names. The same rule applies to TikTok pixel plus Events API (event_id and name within a 48 hour window). GA4 deduplicates a purchase on `transaction_id`.
 - A format difference breaks dedup: `ord-123` from the browser and `ord_123` from the server is a mismatch.
-- One `event_id` is created at the dataLayer push and copied unchanged by the pixel tag and the proxy. A tag that creates its own random id can never be matched by a server copy.
+- One `event_id` is created at the dataLayer push and copied unchanged by the pixel tag and the server copy. A tag that creates its own random id can never be matched by a server copy.
 - Consent denial is not recovered by sending server-side, and must not be.
 
 ## References (load when the task reaches them)

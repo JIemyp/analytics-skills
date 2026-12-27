@@ -4,17 +4,17 @@ description: >-
   Use before reading the result of any A/B test or experiment export: checks the experiment
   before the lift (sample-ratio mismatch with a chi-square alarm at p < 0.001, users in more than
   one arm, users with several rows), then runs the two-proportion or Welch test, and sizes a
-  planned test. Use it for GREESPI site tests, PostHog experiments and Google Ads experiment
+  planned test. Use it for a client's site tests, PostHog experiments and Google Ads experiment
   exports, whenever someone asks "did the variant win?".
 license: MIT + Commons Clause
 metadata:
   upstream: borghei/Claude-Skills data-analytics/data-scientist (hypothesis_tester.py, stats_lib.py, abtest and sample-size parts only)
-  adapted-for: GREESPI Analytics on Handoff
+  note: adapted for Handoff
 ---
 
 # A/B Test Readout
 
-Derived from `borghei/Claude-Skills` (Commons Clause + MIT; the `LICENSE` in this folder travels with it). Only the A/B hygiene and sizing parts of the upstream `data-scientist` skill are kept. The machine-learning tools (feature selection, model evaluation, experiment tracker) are not part of GREESPI Analytics and were left out.
+Derived from `borghei/Claude-Skills` (Commons Clause + MIT; the `LICENSE` in this folder travels with it). Only the A/B hygiene and sizing parts of the upstream `data-scientist` skill are kept. The machine-learning tools (feature selection, model evaluation, experiment tracker) are not part of this Analytics skill set and were left out.
 
 ## What it does
 
@@ -66,13 +66,13 @@ python3 "$AB/hypothesis_tester.py" proportion --successes-a 412 --trials-a 5000 
 python3 "$AB/hypothesis_tester.py" sample-size --baseline 0.08 --mde 0.10 --daily-traffic 4000
 ```
 
-`srm` is a GREESPI addition (see `THIRD_PARTY_NOTICES.md`). Other subcommands (`ttest`, `chi-square`) are upstream and work on CSV files.
+`srm` is a fork addition (see `THIRD_PARTY_NOTICES.md`). Other subcommands (`ttest`, `chi-square`) are upstream and work on CSV files.
 
 Exit codes: 0 the test ran and nothing undermines it; 1 a finding must be fixed before the result is used (SRM, cross-arm units, repeated units, small counts, underpowered plan); 2 unusable input (one `BLOCKED:` line on stderr). `--format json` returns the same report.
 
 ## Getting the export
 
-The script reads a file. Export the per-user rows from the source of the test through `analytics-connection` (PostHog API or the read-only Supabase export), attach the query and date range to the task, then run the command on the file. If the export contains emails or other personal data, drop those columns before the file is attached.
+The script reads a file. Export the per-user rows from the source of the test through `analytics-connection` (PostHog API or a read-only export from the client's database, where it has one), attach the query and date range to the task, then run the command on the file. If the export contains emails or other personal data, drop those columns before the file is attached.
 
 ## Troubleshooting
 

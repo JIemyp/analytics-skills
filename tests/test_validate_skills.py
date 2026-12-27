@@ -20,7 +20,7 @@ def validate(root):
 
 class Validator(unittest.TestCase):
     def setUp(self):
-        self.root = tempfile.mkdtemp(prefix="greespi_validate_")
+        self.root = tempfile.mkdtemp(prefix="agency_validate_")
         shutil.copytree(os.path.join(REPO, "skills"), os.path.join(self.root, "skills"), ignore=shutil.ignore_patterns("__pycache__"))
         os.makedirs(os.path.join(self.root, "scripts"))
         shutil.copy(SCRIPT, os.path.join(self.root, "scripts", "validate-skills.sh"))

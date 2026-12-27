@@ -117,11 +117,37 @@ class Fixes(unittest.TestCase):
 class DepartmentSkills(unittest.TestCase):
     def test_connection_has_the_stack_facts_and_secret_names(self):
         text = read(skill("analytics-connection", "SKILL.md"))
-        for needle in ("GTM-N3ZSWHS5", "GTM-TDQK2TVT", "GA4_PROPERTY_ID", "AW-11410290306", "USD", "EUR", "UAH",
-                       "ecommerce.event_id", "GOOGLE_SERVICE_ACCOUNT_JSON", "SUPABASE_DATABASE_URL", "GREESPI_ADS_SERVICE_ACCOUNT_JSON",
-                       "GREESPI_ADS_DEVELOPER_TOKEN", "GOOGLE_ADS_CUSTOMER_ID", "POSTHOG_PERSONAL_API_KEY", "POSTHOG_PROJECT_ID", "POSTHOG_HOST",
-                       "handoff-with", "set default_transaction_read_only = on", "unknown", "no MCP servers"):
+        for needle in ("client card", "GTM container", "not_applicable", "BLOCKED", "unknown", "GA4_PROPERTY_ID", "first-party proxy",
+                       'export GA4_PROPERTY_ID="<from the client card>"; handoff-with',
+                       "GOOGLE_SERVICE_ACCOUNT_JSON", "SUPABASE_DATABASE_URL", "AGENCY_ADS_SERVICE_ACCOUNT_JSON",
+                       "AGENCY_ADS_DEVELOPER_TOKEN", "GOOGLE_ADS_CUSTOMER_ID", "POSTHOG_PERSONAL_API_KEY", "POSTHOG_PROJECT_ID", "POSTHOG_HOST",
+                       "--env", "--key-env", "generate_lead", "handoff-with", "set default_transaction_read_only = on", "no MCP servers"):
             self.assertIn(needle, text, needle)
+
+    def test_examples_export_every_account_id_they_name(self):
+        """An id comes from the client card: a bash block that names one in handoff-with must export it first."""
+        ids = ("GA4_PROPERTY_ID", "POSTHOG_PROJECT_ID", "POSTHOG_HOST", "GOOGLE_ADS_CUSTOMER_ID")
+        seen = 0
+        for root, _, files in os.walk(SKILLS):
+            for name in files:
+                if not name.endswith(".md"):
+                    continue
+                for block in re.findall(r"```bash\n(.*?)```", read(os.path.join(root, name)), re.S):
+                    exported = ""
+                    for row in block.split("\n"):
+                        exported += " ".join(re.findall(r"^export .*?(?=;|$)", row))
+                        for call in re.findall(r"handoff-with ([A-Z0-9_,]+)", row):
+                            for needed in set(call.split(",")) & set(ids):
+                                seen += 1
+                                self.assertIn(needed + "=", exported, "%s: %s" % (name, row))
+        self.assertGreater(seen, 10)
+
+    def test_lead_generation_is_covered(self):
+        for skill_name in ("ga4-gtm-implementation", "conversion-tracking-audit", "product-analytics", "server-side-tracking"):
+            self.assertTrue(has(skill_name, "SKILL.md", "generate_lead"), skill_name)
+
+    def test_checklist_ends_with_the_client_match_line(self):
+        self.assertTrue(has("analytics-team-checklist", "SKILL.md", "28. The client and the property (or account) match the client card and the name returned by the API"))
 
     def test_write_skill_rules(self):
         text = read(skill("analytics-write", "SKILL.md"))

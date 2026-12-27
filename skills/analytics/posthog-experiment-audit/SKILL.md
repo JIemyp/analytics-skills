@@ -1,9 +1,8 @@
 ---
 name: posthog-experiment-audit
-description: "Use when auditing a GREESPI PostHog experiment before anyone reads its result: experiment and flag configuration, release-condition footguns (URL targeting via person property, exact-match on a path fragment), exposure from $feature_flag_called by $feature_flag_response with a chi-square sample-ratio check at p < 0.001, $feature/<flag-key> on downstream events, $identify on cross-domain handoff, ensure_experience_continuity and the common pitfalls. Read-only, through the PostHog API in analytics-connection."
+description: "Use when auditing a client's PostHog experiment before anyone reads its result: experiment and flag configuration, release-condition footguns (URL targeting via person property, exact-match on a path fragment), exposure from $feature_flag_called by $feature_flag_response with a chi-square sample-ratio check at p < 0.001, $feature/<flag-key> on downstream events, $identify on cross-domain handoff, ensure_experience_continuity and the common pitfalls. Read-only, through the PostHog API in analytics-connection."
 metadata:
   upstream: PostHog/skills skills/team/customer-success/impersonation-toolkit (frontmatter name experiment-audit), Steps 1-7 and Common pitfalls only, MIT, pinned 517f682
-  adapted-for: GREESPI Analytics on Handoff
 ---
 
 # PostHog Experiment Audit
@@ -20,7 +19,7 @@ Removed from the upstream: the impersonation session, the Django-admin steps, th
 
 ## Step 0: confirm scope
 
-Before anything, run `posthog_api.py get /api/projects/@project/` and check that the returned project id and name are the GREESPI project (`POSTHOG_PROJECT_ID` from the broker). If the project is not the expected one, or the call fails (auth, name refused by the broker, no network), report `unknown` with the one-line reason and stop. Do not guess findings from prior knowledge, do not write template content without data behind it, and do not hand the owner prompts to paste elsewhere. If an experiment name was given and the list returns no match, do not substitute a similar name: stop and ask.
+Before anything, run `posthog_api.py get /api/projects/@project/` and check that the returned project id and name are this client's project (`POSTHOG_PROJECT_ID` and `POSTHOG_HOST` from the client card, exported as in `analytics-connection`). If the project is not the expected one, or the call fails (auth, name refused by the broker, no network), report `unknown` with the one-line reason and stop. Do not guess findings from prior knowledge, do not write template content without data behind it, and do not hand the owner prompts to paste elsewhere. If an experiment name was given and the list returns no match, do not substitute a similar name: stop and ask.
 
 ## Step 1: pull the experiment config
 
@@ -66,7 +65,7 @@ For each metric event (add to cart, begin checkout, purchase):
 
 ## Step 5: verify identity continuity
 
-Cross-host handoff (greespi.com to impact.greespi.com, or site to a hosted payment page) is where attribution usually dies.
+Cross-host handoff (between two of the client's hosts, or site to a hosted payment or booking page) is where attribution usually dies.
 
 - Pick 5 to 10 users who reached the final funnel step (`purchase`). Pull their event timeline.
 - Confirm they have a prior `$feature_flag_called` event with a real variant value.
@@ -75,11 +74,11 @@ Cross-host handoff (greespi.com to impact.greespi.com, or site to a hosted payme
 
 ## Step 6: downstream conversion metric
 
-The primary conversion often lives downstream (the confirmed `purchase`, or the order ledger).
+The primary conversion often lives downstream (the confirmed `purchase` and the order ledger, or the accepted lead and the CRM).
 
-- Search the event schema for the expected event name (`purchase`; the dataLayer name and the PostHog name should match, see `ga4-gtm-implementation`).
+- Search the event schema for the expected event name (`purchase`, or `generate_lead` for a lead client; the dataLayer name and the PostHog name should match, see `ga4-gtm-implementation`).
 - If it is not present, check the warehouse sources through the API (`get /api/projects/@project/external_data_sources/`).
-- Recommend the cleaner path: the proxy sends the confirmed `purchase` server-side. Easier than warehouse joins, faster signal, no schema fragility. Any such change is a plan under `analytics-write`.
+- Recommend the cleaner path: the client's server side, if it has one, sends the confirmed conversion. Easier than warehouse joins, faster signal, no schema fragility. Any such change is a plan under `analytics-write`.
 
 ## Step 7: common pitfalls to call out (regardless of what you found)
 

@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """PostHog API caller: reads (GET, HogQL SELECT) and one guarded write path, `apply`.
 
-GREESPI script, original to this repository. Python 3.9, standard library only.
+Original to this repository. Python 3.9, standard library only.
 
+    export POSTHOG_PROJECT_ID="<from the client card>" POSTHOG_HOST="<from the client card>"
     handoff-with POSTHOG_PERSONAL_API_KEY,POSTHOG_PROJECT_ID,POSTHOG_HOST -- \
         python3 posthog_api.py get /api/projects/@project/feature_flags/
     handoff-with POSTHOG_PERSONAL_API_KEY,POSTHOG_PROJECT_ID,POSTHOG_HOST -- \
         python3 posthog_api.py query "SELECT event, count() FROM events WHERE timestamp >= now() - interval 7 day GROUP BY event"
 
 `@project` in a path is replaced by POSTHOG_PROJECT_ID. POSTHOG_HOST is the PostHog API host
-(for example https://eu.posthog.com), NOT the first-party ingestion proxy of greespi.com.
+(for example https://eu.posthog.com), NOT a first-party ingestion proxy. `--key-env NAME` (before the
+subcommand) reads the API key from another variable, for a client with its own key secret; the
+default is POSTHOG_PERSONAL_API_KEY. The id and host come from the client card (export them in the
+same shell call as handoff-with).
 
 Writes (`apply`, see skill `analytics-write`; the broker key has full scope, so the guards are here):
 
@@ -92,8 +96,10 @@ def resolve_path(path, project_id):
     return path
 
 
-def config():
-    missing = [n for n in (KEY_ENV, PROJECT_ENV, HOST_ENV) if not os.environ.get(n)]
+def config(key_env=KEY_ENV):
+    if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", key_env):
+        raise ConfigError("--key-env takes the NAME of an environment variable, not a value")
+    missing = [n for n in (key_env, PROJECT_ENV, HOST_ENV) if not os.environ.get(n)]
     if missing:
         raise ConfigError("missing " + ", ".join(missing) + " (report `unknown` if the broker refused a name)")
     host = os.environ[HOST_ENV].rstrip("/")
@@ -102,7 +108,7 @@ def config():
     project = os.environ[PROJECT_ENV].strip()
     if not project.isdigit():
         raise ConfigError(PROJECT_ENV + " must be a numeric project id")
-    return os.environ[KEY_ENV], project, host
+    return os.environ[key_env], project, host
 
 
 def request(method, url, key, body=None):
@@ -251,6 +257,7 @@ def apply_plan(args, key, project, host):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="PostHog API caller: reads, and guarded writes through apply.")
     parser.add_argument("--dry-run", action="store_true", help="print the request; no key needed, no network")
+    parser.add_argument("--key-env", default=KEY_ENV, help="name of the variable holding the API key (default: %(default)s)")
     sub = parser.add_subparsers(dest="command")
     g = sub.add_parser("get")
     g.add_argument("path")
@@ -272,7 +279,7 @@ def main(argv=None):
             host = os.environ.get(HOST_ENV, "https://example.invalid").rstrip("/")
             key = None
         else:
-            key, project, host = config()
+            key, project, host = config(args.key_env)
         if args.command == "apply":
             if args.execute and not args.approved_hash:
                 raise Refused("--execute needs --approved-hash <planHash>")

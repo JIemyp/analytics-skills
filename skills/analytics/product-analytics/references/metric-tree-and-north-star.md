@@ -19,9 +19,10 @@ value your product delivers. It should be:
 | Slack (reference only) | Messages sent per WAU per company | Engagement + collaboration |
 | Spotify (reference only) | Hours streamed per active listener | Value consumption |
 | Airbnb (reference only) | Nights booked | Transaction completion |
-| DTC food ecommerce (GREESPI candidate) | Repeat orders per active customer per month | Repeat purchase is the value signal; revenue is its output |
+| E-commerce (candidate) | Repeat orders per active customer per month | Repeat purchase is the value signal; revenue is its output |
+| Lead generation / local services (candidate) | Qualified leads per week | Accepted demand, not clicks or raw form fills |
 
-GREESPI note: the choice of North Star is an owner decision. Offer "repeat orders per active customer per month" as a candidate, name its input metrics, and let the owner decide. Do not set one on his behalf.
+Note: the choice of North Star is an owner decision. Offer the candidate that fits the client type, name its input metrics, and let the owner decide. Do not set one on the owner's behalf.
 
 ### Anti-patterns
 - "Revenue" — outcome, not input; can mask deteriorating engagement

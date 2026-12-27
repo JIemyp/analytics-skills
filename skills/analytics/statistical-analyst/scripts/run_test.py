@@ -44,7 +44,7 @@ def interpret(result: Dict[str, Any], alpha: float, comparisons: int) -> Dict[st
     effect = result.get("effect_size", {})
     reading = effect.get("reading", "unknown")
     if significant:
-        # GREESPI: upstream called h < 0.2 "negligible" and said to ignore the result, which
+        # This fork: upstream called h < 0.2 "negligible" and said to ignore the result, which
         # fires on almost every real conversion lift (8.24% vs 9.42% gives h = 0.04). Cohen's
         # labels are conventions, not business thresholds: judge the interval against the
         # smallest effect worth acting on, which the owner or the experiment plan states.
@@ -132,7 +132,7 @@ def main() -> None:
               f"{', '.join(sorted(TESTS))}.", file=sys.stderr)
         sys.exit(2)
     try:
-        # GREESPI: the interval is built at the adjusted alpha, the same threshold the
+        # This fork: the interval is built at the adjusted alpha, the same threshold the
         # significance verdict uses, so an interval and a verdict can never disagree
         # when --comparisons > 1 (upstream built it at the unadjusted alpha).
         result = TESTS[name](data, args.alpha / args.comparisons)

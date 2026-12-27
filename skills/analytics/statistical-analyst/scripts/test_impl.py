@@ -48,7 +48,7 @@ def two_proportion(data: Dict[str, Any], alpha: float) -> Dict[str, Any]:
     se = math.sqrt(pooled * (1 - pooled) * (1 / n1 + 1 / n2))
     z = (p2 - p1) / se if se else 0.0
     p_value = 2 * norm_sf(abs(z))
-    zc = norm_ppf(1 - alpha / 2)  # GREESPI: any alpha, not only 0.10/0.05/0.01 (upstream silently fell back to 1.96)
+    zc = norm_ppf(1 - alpha / 2)  # This fork: any alpha, not only 0.10/0.05/0.01 (upstream silently fell back to 1.96)
     l1, u1 = wilson(x1, n1, zc)
     l2, u2 = wilson(x2, n2, zc)
     lower = (p2 - p1) - math.sqrt((p2 - l2) ** 2 + (u1 - p1) ** 2)

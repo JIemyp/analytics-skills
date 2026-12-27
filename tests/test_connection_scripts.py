@@ -44,12 +44,20 @@ class PostHogApi(unittest.TestCase):
         self.assertIn("POSTHOG_PERSONAL_API_KEY", proc.stderr)
         self.assertIn("unknown", proc.stderr)
 
+    def test_key_env_names_the_variable_that_must_be_set(self):
+        env = dict(PH_ENV)
+        missing = run(POSTHOG, "--key-env", "CLIENT_PH_KEY", "query", "SELECT 1", env=env)
+        self.assertEqual(missing.returncode, 1, "the default key must not stand in for the named one")
+        self.assertIn("CLIENT_PH_KEY", missing.stderr)
+        value = run(POSTHOG, "--key-env", "phx_TESTKEY_NOT_REAL", "query", "SELECT 1", env=env)
+        self.assertEqual(value.returncode, 1)
+
 
 class PgReadExport(unittest.TestCase):
     URL = "postgresql://user:" + "SECRETPASS" + "@db.example.test:5432/postgres"  # split so the secret scan does not flag the fixture
 
     def test_dry_run_masks_the_url_and_sets_read_only_first(self):
-        proc = run(PG, "--dry-run", "--sql", "SELECT count(*) FROM events", "--out", "/abs/x.csv")
+        proc = run(PG, "--dry-run", "--env", "SUPABASE_DATABASE_URL", "--sql", "SELECT count(*) FROM events", "--out", "/abs/x.csv")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("<SUPABASE_DATABASE_URL>", proc.stdout)
         self.assertLess(proc.stdout.index("default_transaction_read_only = on"), proc.stdout.index("copy"))
@@ -57,18 +65,18 @@ class PgReadExport(unittest.TestCase):
     def test_write_statements_are_refused(self):
         for sql in ("DELETE FROM events", "SELECT 1; DROP TABLE events", "UPDATE events SET x = 1", "SELECT * FROM events FOR UPDATE",
                     "WITH x AS (DELETE FROM events RETURNING *) SELECT * FROM x", "SELECT 1 \\! ls", "SELECT pg_sleep(1) ; SELECT 2"):
-            proc = run(PG, "--dry-run", "--sql", sql, "--out", "/abs/x.csv")
+            proc = run(PG, "--dry-run", "--env", "SUPABASE_DATABASE_URL", "--sql", sql, "--out", "/abs/x.csv")
             self.assertEqual(proc.returncode, 3, sql)
 
     def test_real_run_uses_psql_with_read_only_session_and_never_leaks_the_url(self):
-        workdir = tempfile.mkdtemp(prefix="greespi_psql_")
+        workdir = tempfile.mkdtemp(prefix="agency_psql_")
         log = os.path.join(workdir, "argv.log")
         stub = os.path.join(workdir, "psql")
         with open(stub, "w") as handle:
             handle.write('#!/bin/sh\nfor a in "$@"; do printf "%s\\n" "$a" >> "' + log + '"; done\n'
                          'echo "connection to $(eval echo \\${$#}) failed" >&2\nexit 2\n')
         os.chmod(stub, os.stat(stub).st_mode | stat.S_IEXEC)
-        proc = run(PG, "--sql", "SELECT 1", "--out", "/abs/x.csv",
+        proc = run(PG, "--env", "SUPABASE_DATABASE_URL", "--sql", "SELECT 1", "--out", "/abs/x.csv",
                    env={"SUPABASE_DATABASE_URL": self.URL, "PATH": workdir + ":/usr/bin:/bin"})
         self.assertEqual(proc.returncode, 2)
         self.assertNotIn("SECRETPASS", proc.stdout + proc.stderr, "the connection string must be masked in errors")
@@ -77,11 +85,30 @@ class PgReadExport(unittest.TestCase):
         self.assertEqual([a for a in args if a][-1], self.URL)
 
     def test_missing_secret_and_missing_psql(self):
-        self.assertEqual(run(PG, "--sql", "SELECT 1", "--out", "/abs/x.csv").returncode, 1)
-        proc = run(PG, "--sql", "SELECT 1", "--out", "/abs/x.csv", env={"SUPABASE_DATABASE_URL": self.URL, "PATH": "/nonexistent"})
+        self.assertEqual(run(PG, "--env", "SUPABASE_DATABASE_URL", "--sql", "SELECT 1", "--out", "/abs/x.csv").returncode, 1)
+        proc = run(PG, "--env", "SUPABASE_DATABASE_URL", "--sql", "SELECT 1", "--out", "/abs/x.csv", env={"SUPABASE_DATABASE_URL": self.URL, "PATH": "/nonexistent"})
         self.assertEqual(proc.returncode, 1)
         self.assertIn("unknown", proc.stderr)
-        self.assertEqual(run(PG, "--sql", "SELECT 1", "--out", "relative.csv", "--dry-run").returncode, 1)
+        self.assertEqual(run(PG, "--sql", "SELECT 1", "--out", "relative.csv", "--env", "SUPABASE_DATABASE_URL", "--dry-run").returncode, 1)
+
+    def test_env_name_is_required_and_the_agency_database_is_never_a_default(self):
+        env = {"SUPABASE_DATABASE_URL": self.URL}
+        for extra in ((), ("--dry-run",), ("--env", "")):
+            proc = run(PG, *extra, "--sql", "SELECT 1", "--out", "/abs/x.csv", env=env)
+            self.assertEqual(proc.returncode, 1, extra)
+            self.assertIn("--env", proc.stderr)
+            self.assertNotIn("SECRETPASS", proc.stdout + proc.stderr)
+        proc = run(PG, "--env", "CLIENT_DB_URL", "--sql", "SELECT 1", "--out", "/abs/x.csv", env=env)
+        self.assertEqual(proc.returncode, 1, "another database's URL must not be used")
+        self.assertIn("CLIENT_DB_URL is not set", proc.stderr)
+        bad = run(PG, "--env", self.URL, "--sql", "SELECT 1", "--out", "/abs/x.csv")
+        self.assertEqual(bad.returncode, 1)
+        self.assertNotIn("SECRETPASS", bad.stdout + bad.stderr, "a value passed as a name is not echoed")
+
+    def test_the_named_variable_is_the_one_used_and_masked(self):
+        proc = run(PG, "--dry-run", "--env", "CLIENT_DB_URL", "--sql", "SELECT 1", "--out", "/abs/x.csv")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("<CLIENT_DB_URL>", proc.stdout)
 
 
 if __name__ == "__main__":
