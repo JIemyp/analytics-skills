@@ -33,7 +33,7 @@ These names were verified working on 12.12. State them as the names to use. Exac
 |---|---|
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | GA4 Data and Admin API reads, GTM API read. The JSON content, not a path |
 | `GA4_PROPERTY_ID` | The GA4 property id. An identifier, not a secret, read from the broker so it is not written in the public repository. Name it next to `GOOGLE_SERVICE_ACCOUNT_JSON` in every GA4 call; `google_api.py` fills the `{GA4_PROPERTY_ID}` placeholder in a URL from it |
-| `SUPABASE_DATABASE_URL` | The Dashboard database, read-only use. Always `set default_transaction_read_only = on` first |
+| `SUPABASE_ACCESS_TOKEN` | The shared Greespi database (Supabase project `greespi-platform`; Dashboard tables in `public` and `tools`), read-only use through `pg_read_export.py`, which sends every query with `read_only: true` |
 | `GREESPI_ADS_SERVICE_ACCOUNT_JSON,GREESPI_ADS_DEVELOPER_TOKEN,GOOGLE_ADS_CUSTOMER_ID` | Google Ads reads. `GOOGLE_ADS_CUSTOMER_ID` is an identifier read from the broker |
 | `POSTHOG_PERSONAL_API_KEY`, `POSTHOG_PROJECT_ID`, `POSTHOG_HOST` | PostHog API reads. `POSTHOG_PROJECT_ID` is an identifier read from the broker (`posthog_api.py` fills `@project` from it). `POSTHOG_HOST` is the PostHog API host, not the first-party ingestion proxy |
 
@@ -59,12 +59,12 @@ Reading a container: list accounts (`/tagmanager/v2/accounts`), containers (`/ac
 ### Supabase `events` (read-only)
 
 ```bash
-handoff-with SUPABASE_DATABASE_URL -- python3 "$A/analytics-connection/scripts/pg_read_export.py" \
-  --sql "SELECT date_trunc('day', created_at) AS day, count(*) AS n FROM events GROUP BY 1 ORDER BY 1" \
+handoff-with SUPABASE_ACCESS_TOKEN -- python3 "$A/analytics-connection/scripts/pg_read_export.py" \
+  --sql "SELECT date_trunc('day', received_at) AS day, count(*) AS n FROM events GROUP BY 1 ORDER BY 1" \
   --out /absolute/path/events_by_day.csv
 ```
 
-The script runs `psql` with `set default_transaction_read_only = on` as the first statement, accepts one SELECT or WITH statement only (no semicolon, no write or session keyword), and never prints the connection string. It needs the `psql` binary on the runtime (unverified: if it is missing the script says so and the Supabase check is `unknown`). Export a file, then profile it with `data-analyst` before any figure leaves your hands. Do not select personal data columns into an attached file: choose columns by name, never `SELECT *` from a table that may carry them. Attach the SQL, the date range and the time zone to the task.
+The script sends the query to the `greespi-platform` project through the Supabase Management API with `read_only: true`, accepts one SELECT or WITH statement only (no semicolon, no write or session keyword), and never prints the token. If the token is missing the script says so and the Supabase check is `unknown`. Name every output column: two columns with the same name collapse into one. Export a file, then profile it with `data-analyst` before any figure leaves your hands. Do not select personal data columns into an attached file: choose columns by name, never `SELECT *` from a table that may carry them. Attach the SQL, the date range and the time zone to the task.
 
 ### PostHog (reads, and guarded writes through `apply`)
 
@@ -96,7 +96,7 @@ Agents have no browser tool server. Page checks run with headless Playwright if 
 | `API ERROR HTTP 403` (GA4) | The service account has no Viewer role on the property, or the API is disabled | `unknown`; ask the owner to grant Viewer. Enabling an API is a change (`analytics-write`) |
 | `API ERROR HTTP 401` | Key invalid or expired | `unknown`; tell the owner |
 | `REFUSED` (exit 3) | The call is not read-only, or not allowlisted for `apply` | Do not work around it; if a change is intended it is a plan (`analytics-write`) |
-| `psql is not installed` | Runtime lacks psql | `unknown` for Supabase; say so |
+| `expected one project named greespi-platform` | The token cannot see the shared database | `unknown` for Supabase; say so |
 | 429 or quota | Rate or daily quota | Wait, request fewer rows; read the returned quota; do not loop |
 | `INVALID_ARGUMENT` incompatible fields (GA4) | Dimension and metric cannot be combined | `checkCompatibility` first |
 

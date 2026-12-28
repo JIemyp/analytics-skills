@@ -49,7 +49,7 @@ Changes are listed per upstream project. Skill text was edited throughout (outda
 |---|---|
 | `skills/analytics/ga4-data-api/scripts/google_api.py` | Read-only caller for the GA4 Data API, GA4 Admin API and Tag Manager API from `GOOGLE_SERVICE_ACCOUNT_JSON`. Read-only scopes, three hosts, POST only for report and read-search methods, token signed with google-auth or the `openssl` binary |
 | `skills/analytics/analytics-connection/scripts/posthog_api.py` | Read-only PostHog API caller: GET under the configured project, one HogQL SELECT through the query endpoint |
-| `skills/analytics/analytics-connection/scripts/pg_read_export.py` | Read-only SQL export from the Supabase database through `psql`, with `set default_transaction_read_only = on` first and a SELECT-only guard |
+| `skills/analytics/analytics-connection/scripts/pg_read_export.py` | Read-only SQL export from the Supabase database through the Supabase Management API, with `read_only: true` and a SELECT-only guard |
 | `skills/analytics/posthog-debugger/scripts/ph_page_check.py` | Static page check for the PostHog install plus an optional headless Playwright mode |
 | `skills/analytics/posthog-debugger/scripts/ph_inspect.js` | In-page inspection adapted from the JavaScript snippets of PostHog/skills `posthog-debugger` (MIT): masked token, no debug false positive when the run added the parameter, internal fields reported as unknown when absent |
 

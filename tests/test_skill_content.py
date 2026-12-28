@@ -118,9 +118,9 @@ class DepartmentSkills(unittest.TestCase):
     def test_connection_has_the_stack_facts_and_secret_names(self):
         text = read(skill("analytics-connection", "SKILL.md"))
         for needle in ("GTM-N3ZSWHS5", "GTM-TDQK2TVT", "GA4_PROPERTY_ID", "AW-11410290306", "USD", "EUR", "UAH",
-                       "ecommerce.event_id", "GOOGLE_SERVICE_ACCOUNT_JSON", "SUPABASE_DATABASE_URL", "GREESPI_ADS_SERVICE_ACCOUNT_JSON",
+                       "ecommerce.event_id", "GOOGLE_SERVICE_ACCOUNT_JSON", "SUPABASE_ACCESS_TOKEN", "GREESPI_ADS_SERVICE_ACCOUNT_JSON",
                        "GREESPI_ADS_DEVELOPER_TOKEN", "GOOGLE_ADS_CUSTOMER_ID", "POSTHOG_PERSONAL_API_KEY", "POSTHOG_PROJECT_ID", "POSTHOG_HOST",
-                       "handoff-with", "set default_transaction_read_only = on", "unknown", "no MCP servers"):
+                       "handoff-with", "read_only: true", "unknown", "no MCP servers"):
             self.assertIn(needle, text, needle)
 
     def test_write_skill_rules(self):

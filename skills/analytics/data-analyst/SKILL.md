@@ -21,7 +21,7 @@ The agent operates as a senior data analyst, writing production SQL, designing v
 
 ## Data in GREESPI (read first)
 
-- The scripts read local CSV/TSV/JSON/JSONL files and never connect to a database. Export first, then analyse the file. The Dashboard database (Supabase, table `events`) is reached only through `analytics-connection`: one read-only `psql` export per question, always after `set default_transaction_read_only = on`. Attach the export, the SQL and the date range to the task.
+- The scripts read local CSV/TSV/JSON/JSONL files and never connect to a database. Export first, then analyse the file. The Dashboard database (Supabase, table `events`) is reached only through `analytics-connection`: one read-only `pg_read_export.py` export per question, always sent with `read_only: true`. Attach the export, the SQL and the date range to the task.
 - Python on the agent runtime is 3.9. Every script here runs on 3.9 with the standard library only (GREESPI fixed the two upstream f-string cases that needed 3.12; see `THIRD_PARTY_NOTICES.md`).
 - Run scripts as `python3 "$DA/scripts/<script>.py" <args>`. Sample files used in the examples below are in `${CLAUDE_PLUGIN_ROOT}/skills/analytics/data-analyst/assets/`.
 - The linter reads SQL text. Postgres decides plans: `EXPLAIN` on a read-only connection is allowed, running anything that writes is not.

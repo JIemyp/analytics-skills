@@ -1,9 +1,10 @@
-"""posthog_api.py and pg_read_export.py: read-only guards, dry-run, no secret in output (no network, stub psql)."""
+"""posthog_api.py and pg_read_export.py: read-only guards, dry-run, no secret in output (no network, stub API)."""
 import json
 import os
-import stat
+import runpy
 import tempfile
 import unittest
+from unittest import mock
 
 from helpers import read, run, skill
 
@@ -46,13 +47,15 @@ class PostHogApi(unittest.TestCase):
 
 
 class PgReadExport(unittest.TestCase):
-    URL = "postgresql://user:" + "SECRETPASS" + "@db.example.test:5432/postgres"  # split so the secret scan does not flag the fixture
+    TOKEN = "sbp_" + "TESTTOKEN_NOT_REAL"
 
-    def test_dry_run_masks_the_url_and_sets_read_only_first(self):
-        proc = run(PG, "--dry-run", "--sql", "SELECT count(*) FROM events", "--out", "/abs/x.csv")
+    def test_dry_run_masks_the_token_and_is_read_only(self):
+        proc = run(PG, "--dry-run", "--sql", "SELECT count(*) AS n FROM events", "--out", "/abs/x.csv", env={"SUPABASE_ACCESS_TOKEN": self.TOKEN})
         self.assertEqual(proc.returncode, 0, proc.stderr)
-        self.assertIn("<SUPABASE_DATABASE_URL>", proc.stdout)
-        self.assertLess(proc.stdout.index("default_transaction_read_only = on"), proc.stdout.index("copy"))
+        out = json.loads(proc.stdout)
+        self.assertEqual(out["project"], "greespi-platform")
+        self.assertIs(out["body"]["read_only"], True)
+        self.assertNotIn("TESTTOKEN", proc.stdout)
 
     def test_write_statements_are_refused(self):
         for sql in ("DELETE FROM events", "SELECT 1; DROP TABLE events", "UPDATE events SET x = 1", "SELECT * FROM events FOR UPDATE",
@@ -60,25 +63,25 @@ class PgReadExport(unittest.TestCase):
             proc = run(PG, "--dry-run", "--sql", sql, "--out", "/abs/x.csv")
             self.assertEqual(proc.returncode, 3, sql)
 
-    def test_real_run_uses_psql_with_read_only_session_and_never_leaks_the_url(self):
-        workdir = tempfile.mkdtemp(prefix="greespi_psql_")
-        log = os.path.join(workdir, "argv.log")
-        stub = os.path.join(workdir, "psql")
-        with open(stub, "w") as handle:
-            handle.write('#!/bin/sh\nfor a in "$@"; do printf "%s\\n" "$a" >> "' + log + '"; done\n'
-                         'echo "connection to $(eval echo \\${$#}) failed" >&2\nexit 2\n')
-        os.chmod(stub, os.stat(stub).st_mode | stat.S_IEXEC)
-        proc = run(PG, "--sql", "SELECT 1", "--out", "/abs/x.csv",
-                   env={"SUPABASE_DATABASE_URL": self.URL, "PATH": workdir + ":/usr/bin:/bin"})
-        self.assertEqual(proc.returncode, 2)
-        self.assertNotIn("SECRETPASS", proc.stdout + proc.stderr, "the connection string must be masked in errors")
-        args = read(log).split("\n")
-        self.assertEqual(args[args.index("-c") + 1], "set default_transaction_read_only = on")
-        self.assertEqual([a for a in args if a][-1], self.URL)
+    def test_query_goes_to_the_named_project_read_only(self):
+        out = os.path.join(tempfile.mkdtemp(prefix="greespi_pg_"), "x.csv")
+        module = runpy.run_path(PG)
+        calls = []
 
-    def test_missing_secret_and_missing_psql(self):
-        self.assertEqual(run(PG, "--sql", "SELECT 1", "--out", "/abs/x.csv").returncode, 1)
-        proc = run(PG, "--sql", "SELECT 1", "--out", "/abs/x.csv", env={"SUPABASE_DATABASE_URL": self.URL, "PATH": "/nonexistent"})
+        def fake(url, token, body=None):
+            calls.append((url, body))
+            if body is None:
+                return [{"id": "oldref", "name": "greespi-dashboard"}, {"id": "newref", "name": "greespi-platform"}]
+            return [{"day": "2026-12-28", "n": 3}]
+
+        with mock.patch.dict(module["main"].__globals__, {"call": fake}), mock.patch.dict(os.environ, {"SUPABASE_ACCESS_TOKEN": self.TOKEN}):
+            self.assertEqual(module["main"](["--sql", "SELECT 1", "--out", out]), 0)
+        self.assertTrue(calls[1][0].endswith("/newref/database/query"))
+        self.assertIs(calls[1][1]["read_only"], True)
+        self.assertEqual(read(out).splitlines(), ["day,n", "2026-12-28,3"])
+
+    def test_missing_secret_and_relative_path(self):
+        proc = run(PG, "--sql", "SELECT 1", "--out", "/abs/x.csv")
         self.assertEqual(proc.returncode, 1)
         self.assertIn("unknown", proc.stderr)
         self.assertEqual(run(PG, "--sql", "SELECT 1", "--out", "relative.csv", "--dry-run").returncode, 1)
